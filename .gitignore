@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Generated static site output (build locally or in CI)
+dist/
+
+# User local audits (uncomment if you don't want to commit private audits)
+# audits/*
+# !audits/.gitkeep
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

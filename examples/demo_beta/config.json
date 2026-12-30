@@ -1,0 +1,23 @@
+{
+  "id": "demo_beta",
+  "name": "Demo Beta",
+  "handle": "@demo_beta",
+  "initials": "DB",
+  "x_url": "",
+  "specialty": "Hokej (NHL) · Piłka nożna · Koszykówka (NBA) — DANE DEMO",
+  "sources_short": "Dane demonstracyjne (X + Portal A + Portal B)",
+  "sources_desc": "Przykładowy, w 100% fikcyjny zbiór wielodyscyplinowy z drabinami bramkowymi (1/2/3 gole) do prezentacji działania Tipster Audit Kit.",
+  "sources_section_title": "Źródła publikacji (DEMO)",
+  "tax_badge_real": "Podatek: 12% · Betclic 0%",
+  "tax_note": "Przykładowa konfiguracja z Betclic 0% (1,00) oraz pozostałymi bukmacherami 12% (0,88).",
+  "completeness_note": "100% fikcyjny zestaw testowy obejmujący Hokej, Piłkę nożną i NBA.",
+  "verification_note": "Przykładowe wpisy demonstrujące rozliczenia z NHL API, ESPN API i protokołów meczowych.",
+  "betclic_solo_tax_mult": 1.0,
+  "betclic_ako_tax_mult": 1.0,
+  "default_model": "variant_b",
+  "source_defs": [
+    { "key": "twitter", "label": "X / Twitter (DEMO)" },
+    { "key": "portal_a", "label": "Portal A (DEMO)" },
+    { "key": "portal_b", "label": "Portal B (DEMO)" }
+  ]
+}

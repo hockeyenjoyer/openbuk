@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audyt Typerów · Tipster Audit Kit</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff'/%3E%3Ctext x='50%25' y='53%25' dominant-baseline='middle' text-anchor='middle' font-family='ui-monospace,SFMono-Regular,Menlo,monospace' font-weight='800' font-size='28' fill='%2309090b'%3EAT%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        body {
+            background-color: #09090b;
+            background-image:
+                radial-gradient(ellipse 65% 40% at 20% -8%, rgba(16, 185, 129, 0.06), transparent 60%),
+                radial-gradient(ellipse 65% 40% at 80% -8%, rgba(244, 63, 94, 0.06), transparent 60%),
+                radial-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 24px 24px;
+            color: #fafafa;
+            font-family: 'Inter', system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .card {
+            background: rgba(17, 17, 20, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+        }
+        .card-hover { transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+        .card-hover:hover { transform: translateY(-2px); }
+        .tabular { font-variant-numeric: tabular-nums; }
+        .thin-scroll::-webkit-scrollbar { height: 5px; width: 5px; }
+        .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+        .thin-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+
+        .cal-tile { position: relative; transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease; }
+        .cal-tile:hover { transform: translateY(-1px); filter: brightness(1.14); z-index: 2; }
+        .cal-g1 { background: rgba(16, 185, 129, 0.17); border-color: rgba(16, 185, 129, 0.42); color: #6ee7b7; }
+        .cal-g2 { background: rgba(16, 185, 129, 0.30); border-color: rgba(52, 211, 153, 0.65); box-shadow: 0 0 12px rgba(16, 185, 129, 0.22); color: #a7f3d0; }
+        .cal-g3 { background: rgba(16, 185, 129, 0.46); border-color: rgba(110, 231, 183, 0.82); box-shadow: 0 0 18px rgba(16, 185, 129, 0.38); color: #ecfdf5; }
+        .cal-max { background: linear-gradient(155deg, rgba(16, 185, 129, 0.78), rgba(5, 150, 105, 0.62)); border-color: #a7f3d0 !important; box-shadow: 0 0 24px rgba(16, 185, 129, 0.72), inset 0 0 14px rgba(209, 250, 229, 0.35); color: #ffffff; }
+        .cal-r1 { background: rgba(244, 63, 94, 0.17); border-color: rgba(244, 63, 94, 0.42); color: #fda4af; }
+        .cal-r2 { background: rgba(244, 63, 94, 0.31); border-color: rgba(251, 113, 133, 0.66); box-shadow: 0 0 12px rgba(244, 63, 94, 0.22); color: #fecdd3; }
+        .cal-r3 { background: rgba(244, 63, 94, 0.48); border-color: rgba(253, 164, 175, 0.84); box-shadow: 0 0 18px rgba(244, 63, 94, 0.42); color: #fff1f2; }
+        .cal-min { background: linear-gradient(155deg, rgba(244, 63, 94, 0.84), rgba(225, 29, 72, 0.66)); border-color: #fecdd3 !important; box-shadow: 0 0 26px rgba(244, 63, 94, 0.78), inset 0 0 14px rgba(255, 228, 230, 0.38); color: #ffffff; }
+        .cal-flat { background: rgba(113, 113, 122, 0.16); border-color: rgba(161, 161, 170, 0.35); color: #d4d4d8; }
+    </style>
+</head>
+<body class="min-h-screen selection:bg-white/20 selection:text-white">
+<div x-data="auditApp()" x-init="init()" class="min-h-screen flex flex-col">
+
+    <!-- STICKY TOP HEADER -->
+    <header class="sticky top-0 z-30 bg-[#09090b]/92 backdrop-blur-md border-b border-white/[0.09]">
+
+        <!-- HOME VIEW HEADER (Catalog mode: 2+ tipsters) -->
+        <div x-show="view === 'home' && isCatalogMode" x-cloak class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-white text-zinc-950 font-mono font-extrabold text-sm flex items-center justify-center shrink-0 shadow-sm">AT</div>
+                <div class="min-w-0 leading-tight">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">Audyt Typerów</span>
+                        <span x-show="catalog.is_demo" class="inline-flex items-center px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/35 font-mono text-[10px] font-bold text-sky-300 uppercase tracking-wider">DEMO</span>
+                    </div>
+                    <div class="text-[11px] font-mono text-zinc-400 truncate">
+                        <span x-text="catalog.period_label || ''"></span>
+                        <span class="hidden sm:inline" x-text="' · ' + fmtInt(totalCatalogCoupons) + ' zweryfikowanych kuponów'"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="inline-flex p-0.5 rounded-lg bg-zinc-900 border border-white/[0.15] font-mono text-[11px]">
+                    <button @click="setTaxMode('real')"
+                            :class="taxMode === 'real' ? 'bg-white text-zinc-950 font-bold shadow-sm' : 'text-zinc-300 hover:text-white'"
+                            class="px-2.5 sm:px-3 py-1 rounded-md transition cursor-pointer whitespace-nowrap">
+                        <span class="hidden sm:inline">Realny podatek</span>
+                        <span class="sm:hidden">Podatek</span>
+                    </button>
+                    <button @click="setTaxMode('zero')"
+                            :class="taxMode === 'zero' ? 'bg-amber-400 text-zinc-950 font-bold shadow-sm' : 'text-amber-300/90 hover:text-amber-200'"
+                            class="px-2.5 sm:px-3 py-1 rounded-md transition cursor-pointer whitespace-nowrap">
+                        <span class="hidden sm:inline">Bez podatku 0%</span>
+                        <span class="sm:hidden">0%</span>
+                    </button>
+                </div>
+                <button @click="showHubInfo = true"
+                        class="px-2.5 sm:px-3 py-1.5 rounded-lg border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.1] text-xs font-medium text-zinc-200 hover:text-white transition cursor-pointer">
+                    Info
+                </button>
+            </div>
+        </div>
+
+        <!-- DETAIL VIEW HEADER (Single mode OR drilled-in Catalog tipster) -->
+        <div x-show="view === 'detail'" x-cloak>
+            <!-- Tier 0: Catalog Navigation Strip (ONLY shown when 2+ tipsters exist) -->
+            <div x-show="isCatalogMode" class="border-b border-white/[0.07] bg-black/50">
+                <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2.5 overflow-x-auto thin-scroll">
+                    <button @click="goHome()"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.1] text-xs font-medium text-zinc-200 hover:text-white transition cursor-pointer shrink-0">
+                        <span>←</span>
+                        <span class="hidden sm:inline">Wszyscy typerzy</span>
+                        <span class="sm:hidden">Katalog</span>
+                    </button>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <template x-for="t in catalogTipsters" :key="t.id">
+                            <button @click="openTipster(t.id)"
+                                    :class="activeTipsterId === t.id
+                                        ? 'bg-white text-zinc-950 font-bold border-white shadow-sm'
+                                        : 'bg-zinc-900/90 text-zinc-300 border-white/[0.1] hover:text-white hover:border-white/25'"
+                                    class="px-2 sm:px-3 py-1 rounded-lg border text-[11px] sm:text-xs transition cursor-pointer flex items-center gap-1 sm:gap-1.5 whitespace-nowrap">
+                                <span class="hidden sm:inline" x-text="t.handle"></span>
+                                <span class="sm:hidden" x-text="t.initials"></span>
+                                <span class="font-mono text-[10px] sm:text-[11px] font-bold tabular"
+                                      :class="activeTipsterId === t.id
+                                          ? (hubTipsterModel(t).total_profit >= 0 ? 'text-emerald-700' : 'text-rose-700')
+                                          : (hubTipsterModel(t).total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400')"
+                                      x-text="fmtSigned(hubTipsterModel(t).total_profit, 0) + 'j'"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tier 1: 4 Primary Sections -->
+            <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2 sm:py-0 sm:h-14 flex items-center justify-between gap-3">
+                <nav class="w-full sm:w-auto grid grid-cols-4 sm:inline-flex items-center p-1 rounded-xl bg-zinc-900/90 border border-white/[0.08]">
+                    <button @click="setSection('overview')"
+                            :class="section === 'overview' ? 'bg-white text-zinc-950 font-semibold shadow-sm' : 'text-zinc-300 hover:text-white'"
+                            class="px-2 sm:px-4 py-1.5 rounded-lg text-xs transition cursor-pointer whitespace-nowrap text-center">Przegląd</button>
+                    <button @click="setSection('calendar')"
+                            :class="section === 'calendar' ? 'bg-white text-zinc-950 font-semibold shadow-sm' : 'text-zinc-300 hover:text-white'"
+                            class="px-2 sm:px-4 py-1.5 rounded-lg text-xs transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <span>Kalendarz</span>
+                        <span class="hidden sm:inline font-mono text-[11px] opacity-70" x-text="activeDailyHistory.length + 'd'"></span>
+                    </button>
+                    <button @click="setSection('analysis')"
+                            :class="section === 'analysis' ? 'bg-white text-zinc-950 font-semibold shadow-sm' : 'text-zinc-300 hover:text-white'"
+                            class="px-2 sm:px-4 py-1.5 rounded-lg text-xs transition cursor-pointer whitespace-nowrap text-center">Analiza</button>
+                    <button @click="setSection('archive')"
+                            :class="section === 'archive' ? 'bg-white text-zinc-950 font-semibold shadow-sm' : 'text-zinc-300 hover:text-white'"
+                            class="px-2 sm:px-4 py-1.5 rounded-lg text-xs transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <span>Archiwum</span>
+                        <span class="hidden sm:inline font-mono text-[11px] opacity-70" x-text="filteredCoupons.length"></span>
+                    </button>
+                </nav>
+
+                <div class="hidden sm:flex items-center gap-2 shrink-0">
+                    <button @click="exportCSV()" title="Pobierz pełną bazę kuponów jako CSV"
+                            class="px-3.5 py-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/25 hover:border-emerald-400/80 text-xs font-semibold text-emerald-200 transition cursor-pointer flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                        <span>Pobierz CSV</span>
+                    </button>
+                    <button @click="showMethodology = true" title="Metodologia audytu"
+                            class="px-3 py-1.5 rounded-lg border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.1] text-xs font-medium text-zinc-200 hover:text-white transition cursor-pointer">
+                        Info
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tier 2: Models + Dynamic Sports + Tax -->
+            <div x-show="!detailLoading" x-cloak class="border-t border-white/[0.07] bg-zinc-950/85">
+                <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex items-center justify-between gap-2.5">
+                    <!-- DESKTOP (lg+) -->
+                    <div class="hidden lg:flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-4 gap-y-2 w-full">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <template x-for="m in stakingModels" :key="m.key">
+                                <button @click="setModel(m.key)"
+                                        :class="currentModel === m.key
+                                            ? 'bg-white/[0.13] border-white/65 text-white shadow-sm'
+                                            : 'bg-white/[0.025] border-white/[0.08] text-zinc-300 hover:text-white hover:border-white/25'"
+                                        class="px-2.5 py-1.5 rounded-lg border text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+                                    <span class="font-medium" x-text="shortModelLabel(m.key)"></span>
+                                    <span class="font-mono text-[11px] font-bold tabular"
+                                          :class="modelSummary(m.key).total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'"
+                                          x-text="fmtSigned(modelSummary(m.key).total_profit, 0) + 'j'"></span>
+                                </button>
+                            </template>
+                            <button @click="selectCustomModel()"
+                                    :class="currentModel === 'custom'
+                                        ? 'bg-sky-500/25 border-sky-400/80 text-white shadow-[0_0_16px_rgba(56,189,248,0.22)]'
+                                        : 'bg-sky-500/[0.08] border-sky-400/35 text-sky-200 hover:text-white hover:border-sky-400/70'"
+                                    class="px-2.5 py-1.5 rounded-lg border text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+                                <span class="font-semibold">⚙ Własny</span>
+                                <span class="font-mono text-[11px] font-bold tabular"
+                                      :class="modelSummary('custom').total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'"
+                                      x-text="fmtSigned(modelSummary('custom').total_profit, 0) + 'j'"></span>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <div x-show="hasMultipleSports" class="inline-flex p-0.5 rounded-lg bg-zinc-900 border border-white/[0.1] text-xs">
+                                <button @click="setGlobalSport('ALL')"
+                                        :class="globalSport === 'ALL' ? 'bg-white text-zinc-950 font-semibold' : 'text-zinc-300 hover:text-white'"
+                                        class="px-2.5 py-1 rounded-md transition cursor-pointer">Wszystko</button>
+                                <template x-for="sp in activeSports" :key="sp">
+                                    <button @click="setGlobalSport(sp)"
+                                            :class="globalSport === sp ? 'bg-white text-zinc-950 font-semibold' : 'text-zinc-300 hover:text-white'"
+                                            class="px-2.5 py-1 rounded-md transition cursor-pointer"
+                                            x-text="shortSportLabel(sp)"></button>
+                                </template>
+                            </div>
+
+                            <div class="inline-flex p-0.5 rounded-lg bg-zinc-900 border border-white/[0.16] font-mono text-[11px] shadow-sm">
+                                <button @click="setTaxMode('real')"
+                                        :class="taxMode === 'real' ? 'bg-white text-zinc-950 font-bold shadow-sm' : 'text-zinc-300 hover:text-white'"
+                                        class="px-2.5 py-1 rounded-md transition cursor-pointer whitespace-nowrap">Podatek</button>
+                                <button @click="setTaxMode('zero')"
+                                        :class="taxMode === 'zero' ? 'bg-amber-400 text-zinc-950 font-bold shadow-sm' : 'text-amber-300/90 hover:text-amber-200'"
+                                        class="px-2.5 py-1 rounded-md transition cursor-pointer whitespace-nowrap">0% pod.</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MOBILE (< lg) -->
+                    <div class="flex lg:hidden items-center justify-between gap-1.5 sm:gap-2 w-full overflow-x-auto thin-scroll">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button @click="settingsSheetOpen = true"
+                                    class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/[0.1] border border-white/25 text-[11px] sm:text-xs text-white font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap">
+                                <span x-text="shortModelLabel(currentModel)"></span>
+                                <span class="text-zinc-400 text-[10px]">▾</span>
+                            </button>
+
+                            <button x-show="hasMultipleSports" @click="cycleSport()"
+                                    :class="globalSport === 'ALL' ? 'bg-white/[0.05] border-white/[0.14] text-zinc-200' : 'bg-white text-zinc-950 border-white font-semibold'"
+                                    class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium shrink-0 cursor-pointer whitespace-nowrap"
+                                    x-text="shortSportLabel(globalSport)"></button>
+
+                            <button @click="setTaxMode(taxMode === 'real' ? 'zero' : 'real')"
+                                    :class="taxMode === 'zero' ? 'bg-amber-400 border-amber-400 text-zinc-950 font-bold' : 'bg-white/[0.06] border-white/25 text-white font-semibold'"
+                                    class="px-2.5 py-1.5 rounded-lg border font-mono text-[11px] shrink-0 cursor-pointer whitespace-nowrap"
+                                    x-text="taxMode === 'zero' ? '0% pod.' : 'Podatek'"></button>
+                        </div>
+
+                        <div class="flex sm:hidden items-center gap-1.5 shrink-0">
+                            <button @click="exportCSV()" class="px-2 py-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/15 text-[11px] font-mono font-semibold text-emerald-200 cursor-pointer">CSV</button>
+                            <button @click="showMethodology = true" class="px-2 py-1.5 rounded-lg border border-white/[0.12] bg-white/[0.04] text-[11px] font-medium text-zinc-200 cursor-pointer">Info</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast -->
+    <div x-show="toastMsg" x-cloak x-transition
+         class="fixed bottom-5 right-4 sm:right-6 z-50 px-4 py-2.5 rounded-xl bg-zinc-900 border border-white/20 text-xs font-medium text-white shadow-2xl"
+         x-text="toastMsg"></div>
+
+    <!-- Loading -->
+    <div x-show="hubLoading" class="flex-1 flex items-center justify-center py-24 text-xs font-mono text-zinc-400">
+        Wczytywanie danych audytu...
+    </div>
+
+    <!-- SINGLE MAIN LANDMARK -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8">
+
+        <!-- ============================================================= -->
+        <!-- VIEW 1: HOME HUB (2+ TIPSTERS CATALOG)                        -->
+        <!-- ============================================================= -->
+        <div x-show="!hubLoading && view === 'home' && isCatalogMode" x-cloak class="py-6 sm:py-9 pb-16 space-y-6 sm:space-y-8">
+            <section class="space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div class="space-y-2 max-w-3xl">
+                        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.1] font-mono text-[11px] text-zinc-300">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            <span x-text="'Okres: ' + (catalog.period_label || '-') + ' · 100% publicznych przedmeczowych typów'"></span>
+                        </div>
+                        <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
+                            Ranking i audyt typerów
+                        </h1>
+                        <p class="text-sm sm:text-[15px] text-zinc-300/90 leading-relaxed">
+                            Wybierz profil, aby przejść do szczegółowego panelu: krzywej kapitału, kalendarza dzień po dniu, rozbicia rynków, własnego modelu stawek i archiwum ze screenami.
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0 self-start lg:self-end">
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-zinc-400">1j =</span>
+                        <div class="inline-flex p-0.5 rounded-lg bg-zinc-900 border border-white/[0.1] font-mono text-xs">
+                            <template x-for="val in [10, 50, 100, 200]" :key="val">
+                                <button @click="unitPLN = val"
+                                        :class="safeUnitPLN === val ? 'bg-white text-zinc-950 font-bold' : 'text-zinc-300 hover:text-white'"
+                                        class="px-2.5 py-1 rounded-md transition cursor-pointer"
+                                        x-text="val + ' zł'"></button>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-zinc-400">Model porównania:</span>
+                        <span class="text-xs text-zinc-200 font-semibold hidden md:inline" x-text="hubModelMeta.short_rule"></span>
+                    </div>
+                    <div class="flex items-center gap-1.5 overflow-x-auto thin-scroll pb-0.5 sm:pb-0">
+                        <template x-for="m in catalogModels" :key="m.key">
+                            <button @click="hubModel = m.key"
+                                    :class="hubModel === m.key
+                                        ? 'bg-white text-zinc-950 font-bold border-white shadow-sm'
+                                        : 'bg-zinc-950/80 text-zinc-300 border-white/[0.1] hover:text-white hover:border-white/25'"
+                                    class="px-3 py-1.5 rounded-lg border text-xs transition cursor-pointer whitespace-nowrap shrink-0"
+                                    x-text="shortModelLabel(m.key)"></button>
+                        </template>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tipster Cards Grid -->
+            <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+                <template x-for="t in catalogTipsters" :key="t.id">
+                    <article @click="openTipster(t.id)"
+                             :class="hubTipsterModel(t).total_profit >= 0
+                                 ? 'hover:border-emerald-400/50 hover:shadow-[0_12px_40px_rgba(16,185,129,0.12)]'
+                                 : 'hover:border-rose-400/50 hover:shadow-[0_12px_40px_rgba(244,63,94,0.12)]'"
+                             class="card card-hover rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 cursor-pointer group relative overflow-hidden">
+
+                        <div class="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full blur-3xl opacity-20"
+                             :class="hubTipsterModel(t).total_profit >= 0 ? 'bg-emerald-500' : 'bg-rose-500'"></div>
+
+                        <div class="relative flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <div class="w-12 h-12 rounded-2xl font-mono font-extrabold text-base flex items-center justify-center shrink-0 border"
+                                     :class="hubTipsterModel(t).total_profit >= 0
+                                         ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                                         : 'bg-rose-500/15 border-rose-400/35 text-rose-300'"
+                                     x-text="t.initials"></div>
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight group-hover:underline" x-text="t.handle"></h2>
+                                        <span class="text-xs text-zinc-400 font-medium" x-text="t.name"></span>
+                                    </div>
+                                    <p class="text-xs text-zinc-400 mt-0.5 leading-snug" x-text="t.specialty"></p>
+                                </div>
+                            </div>
+
+                            <span class="px-2.5 py-1 rounded-full border font-mono text-[10px] font-extrabold tracking-wide shrink-0"
+                                  :class="hubTipsterPlusModels(t) === 5
+                                      ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                                      : (hubTipsterPlusModels(t) === 0 ? 'bg-rose-500/15 border-rose-400/40 text-rose-300' : 'bg-white/10 border-white/20 text-zinc-200')"
+                                  x-text="hubTipsterPlusModels(t) === 5 ? '5/5 NA PLUS' : (hubTipsterPlusModels(t) === 0 ? '5/5 NA MINUS' : hubTipsterPlusModels(t) + '/5 NA PLUS')"></span>
+                        </div>
+
+                        <div class="relative pt-4 border-t border-white/[0.08] space-y-2">
+                            <div class="flex items-center justify-between text-[11px] font-mono text-zinc-400">
+                                <span x-text="shortModelLabel(hubModel) + ' · ' + (taxMode === 'zero' ? 'symulacja 0%' : 'realny podatek')"></span>
+                                <span x-text="'Obrót ' + fmtNum(hubTipsterModel(t).total_stake, 1) + ' j'"></span>
+                            </div>
+                            <div class="flex flex-wrap items-baseline gap-3">
+                                <div class="text-4xl sm:text-5xl font-mono font-extrabold tracking-tight tabular"
+                                     :class="hubTipsterModel(t).total_profit >= 0 ? 'text-emerald-400' : 'text-rose-500'"
+                                     x-text="fmtSigned(hubTipsterModel(t).total_profit, 2) + ' j'"></div>
+                                <span class="px-2.5 py-1 rounded-lg font-mono text-xs sm:text-sm font-bold tabular"
+                                      :class="hubTipsterModel(t).yield_val >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'"
+                                      x-text="'Yield ' + fmtSigned(hubTipsterModel(t).yield_val, 2) + '%'"></span>
+                            </div>
+                            <div class="text-xs sm:text-[13px] font-mono text-zinc-300 tabular">
+                                <strong :class="hubTipsterModel(t).total_profit >= 0 ? 'text-emerald-300' : 'text-rose-300'"
+                                        x-text="fmtPLN(hubTipsterModel(t).total_profit * safeUnitPLN)"></strong>
+                                <span class="text-zinc-500" x-text="' przy stawce ' + safeUnitPLN + ' zł / 1j'"></span>
+                            </div>
+                        </div>
+
+                        <div class="relative rounded-xl bg-zinc-950/90 border border-white/[0.07] px-3.5 pt-2.5 pb-2">
+                            <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-zinc-500 mb-1">
+                                <span>Krzywa kapitału</span>
+                                <span x-text="hubTipsterModel(t).green_days + ' dni + / ' + hubTipsterModel(t).red_days + ' dni −'"></span>
+                            </div>
+                            <div class="w-full h-[84px]" x-html="renderSparklineSvg(hubTipsterModel(t).sparkline, t.id)"></div>
+                        </div>
+
+                        <div class="relative grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono tabular">
+                            <div class="rounded-xl bg-zinc-950/80 border border-white/[0.07] p-3">
+                                <div class="text-[10px] uppercase text-zinc-400">Kupony</div>
+                                <div class="text-base font-bold text-white mt-0.5" x-text="fmtInt(hubTipsterModel(t).total)"></div>
+                                <div class="text-[10px] text-zinc-400 mt-0.5" x-text="fmtNum(hubTipsterModel(t).avg_per_day, 1) + ' / dzień'"></div>
+                            </div>
+                            <div class="rounded-xl bg-zinc-950/80 border border-white/[0.07] p-3">
+                                <div class="text-[10px] uppercase text-zinc-400">Skuteczność</div>
+                                <div class="text-base font-bold text-white mt-0.5" x-text="fmtNum(hubTipsterModel(t).win_rate, 1) + '%'"></div>
+                                <div class="text-[10px] text-zinc-400 mt-0.5">
+                                    <span class="text-emerald-400" x-text="hubTipsterModel(t).won + 'W'"></span>/<span class="text-rose-400" x-text="hubTipsterModel(t).lost + 'L'"></span>
+                                </div>
+                            </div>
+                            <div class="rounded-xl bg-zinc-950/80 border border-white/[0.07] p-3">
+                                <div class="text-[10px] uppercase text-zinc-400">Miesiące +</div>
+                                <div class="text-base font-bold mt-0.5"
+                                     :class="hubTipsterModel(t).months_plus === hubTipsterModel(t).months_total ? 'text-emerald-400' : (hubTipsterModel(t).months_plus === 0 ? 'text-rose-400' : 'text-white')"
+                                     x-text="hubTipsterModel(t).months_plus + ' / ' + hubTipsterModel(t).months_total"></div>
+                                <div class="text-[10px] text-zinc-400 mt-0.5" x-text="'Śr. @' + fmtNum(hubTipsterModel(t).avg_win_odds, 2)"></div>
+                            </div>
+                            <div class="rounded-xl bg-zinc-950/80 border border-white/[0.07] p-3">
+                                <div class="text-[10px] uppercase text-zinc-400">Max DD</div>
+                                <div class="text-base font-bold text-rose-400 mt-0.5" x-text="fmtSigned(hubTipsterModel(t).max_drawdown, 1) + ' j'"></div>
+                                <div class="text-[10px] text-zinc-400 mt-0.5" x-text="'Seria ' + hubTipsterModel(t).max_loss_streak + 'L'"></div>
+                            </div>
+                        </div>
+
+                        <div class="relative pt-3.5 border-t border-white/[0.08] flex items-center justify-between gap-3">
+                            <div class="text-[11px] font-mono text-zinc-400 truncate">
+                                <span class="text-emerald-300/90" x-text="fmtInt(t.audit_meta.with_screenshots) + ' screenów'"></span>
+                                <span class="text-zinc-600"> · </span>
+                                <span x-text="t.audit_meta.pending_coupons > 0 ? (t.audit_meta.pending_coupons + ' w grze') : '100% rozliczone'"></span>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-zinc-950 font-semibold text-xs group-hover:bg-zinc-200 transition shrink-0">
+                                <span>Otwórz pełny audyt</span>
+                                <span>→</span>
+                            </span>
+                        </div>
+                    </article>
+                </template>
+            </section>
+
+            <!-- Head-to-Head Table + 5-Model Matrix -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+                <div class="lg:col-span-7 card rounded-2xl p-5 sm:p-6 space-y-4 overflow-x-auto">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-white">Porównanie łeb w łeb</h2>
+                            <p class="text-xs text-zinc-400 mt-0.5" x-text="'Model: ' + shortModelLabel(hubModel)"></p>
+                        </div>
+                        <span class="font-mono text-[11px] text-zinc-400" x-text="taxMode === 'zero' ? 'Tryb 0% podatku' : 'Realny podatek'"></span>
+                    </div>
+
+                    <table class="w-full text-xs sm:text-[13px] font-mono tabular">
+                        <thead class="text-[11px] uppercase text-zinc-400 border-b border-white/[0.09]">
+                            <tr>
+                                <th class="py-2.5 text-left font-sans font-medium">Metryka</th>
+                                <template x-for="t in catalogTipsters" :key="t.id">
+                                    <th class="py-2.5 px-2 text-right font-bold text-white whitespace-nowrap" x-text="t.handle"></th>
+                                </template>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.06]">
+                            <tr>
+                                <td class="py-2.5 font-sans text-zinc-300">Bilans netto (j)</td>
+                                <template x-for="t in catalogTipsters" :key="t.id">
+                                    <td class="py-2.5 px-2 text-right font-bold" :class="hubTipsterModel(t).total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(hubTipsterModel(t).total_profit, 2) + ' j'"></td>
+                                </template>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 font-sans text-zinc-300">Yield</td>
+                                <template x-for="t in catalogTipsters" :key="t.id">
+                                    <td class="py-2.5 px-2 text-right font-bold" :class="hubTipsterModel(t).yield_val >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(hubTipsterModel(t).yield_val, 2) + '%'"></td>
+                                </template>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 font-sans text-zinc-300" x-text="'Wynik (1j = ' + safeUnitPLN + ' zł)'"></td>
+                                <template x-for="t in catalogTipsters" :key="t.id">
+                                    <td class="py-2.5 px-2 text-right font-bold" :class="hubTipsterModel(t).total_profit >= 0 ? 'text-emerald-300' : 'text-rose-300'" x-text="fmtPLN(hubTipsterModel(t).total_profit * safeUnitPLN)"></td>
+                                </template>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 font-sans text-zinc-300">Wolumen (kupony / śr. dziennie)</td>
+                                <template x-for="t in catalogTipsters" :key="t.id">
+                                    <td class="py-2.5 px-2 text-right text-zinc-200" x-text="fmtInt(hubTipsterModel(t).total) + ' (' + fmtNum(hubTipsterModel(t).avg_per_day, 1) + '/d)'"></td>
+                                </template>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 font-sans text-zinc-300">Skuteczność / śr. traf. kurs</td>
+                                <template x-for="t in catalogTipsters" :key="t.id">
+                                    <td class="py-2.5 px-2 text-right text-zinc-200" x-text="fmtNum(hubTipsterModel(t).win_rate, 1) + '% · @' + fmtNum(hubTipsterModel(t).avg_win_odds, 2)"></td>
+                                </template>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 font-sans text-zinc-300">Miesiące na plusie</td>
+                                <template x-for="t in catalogTipsters" :key="t.id">
+                                    <td class="py-2.5 px-2 text-right font-bold" :class="hubTipsterModel(t).months_plus === hubTipsterModel(t).months_total ? 'text-emerald-400' : (hubTipsterModel(t).months_plus === 0 ? 'text-rose-400' : 'text-white')" x-text="hubTipsterModel(t).months_plus + ' / ' + hubTipsterModel(t).months_total"></td>
+                                </template>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 font-sans text-zinc-300">Max Drawdown / seria porażek</td>
+                                <template x-for="t in catalogTipsters" :key="t.id">
+                                    <td class="py-2.5 px-2 text-right text-rose-400" x-text="fmtSigned(hubTipsterModel(t).max_drawdown, 1) + 'j · ' + hubTipsterModel(t).max_loss_streak + 'L'"></td>
+                                </template>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="lg:col-span-5 card rounded-2xl p-5 sm:p-6 space-y-4">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Wszystkie 5 modeli stawkowania</h2>
+                        <p class="text-xs text-zinc-400 mt-0.5">Kliknij dowolny wiersz, aby przełączyć model porównania.</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <template x-for="m in catalogModels" :key="m.key">
+                            <button @click="hubModel = m.key"
+                                    :class="hubModel === m.key ? 'bg-white/[0.1] border-white/55' : 'bg-zinc-950/75 border-white/[0.08] hover:border-white/25'"
+                                    class="w-full rounded-xl border px-3.5 py-2.5 text-left transition cursor-pointer space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-white" x-text="m.short"></span>
+                                    <span x-show="hubModel === m.key" class="px-1.5 py-0.5 rounded bg-white text-zinc-950 font-mono text-[9px] font-extrabold">AKTYWNY</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2 font-mono text-xs tabular">
+                                    <template x-for="t in catalogTipsters" :key="t.id">
+                                        <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/[0.05]">
+                                            <span class="text-[11px] text-zinc-300 font-sans font-medium truncate" x-text="t.name"></span>
+                                            <span class="font-bold shrink-0" :class="hubTipsterModel(t, m.key).total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(hubTipsterModel(t, m.key).total_profit, 1) + 'j'"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ============================================================= -->
+        <!-- VIEW 2: DETAIL DASHBOARD (SINGLE OR SELECTED TIPSTER)         -->
+        <!-- ============================================================= -->
+        <div x-show="view === 'detail' && detailLoading" x-cloak class="flex items-center justify-center py-24 text-xs font-mono text-zinc-400">
+            Wczytywanie audytu <span class="text-white ml-1" x-text="activeTipster ? activeTipster.handle : ''"></span>...
+        </div>
+
+        <div x-show="view === 'detail' && !detailLoading" x-cloak class="py-5 sm:py-7 pb-14">
+
+            <!-- LIVE CUSTOM MODEL BUILDER -->
+            <section x-show="currentModel === 'custom'" x-cloak
+                     class="mb-5 sm:mb-7 card rounded-2xl overflow-hidden border-sky-400/40 shadow-[0_0_28px_rgba(56,189,248,0.08)]">
+                <div class="px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-sky-500/[0.12] via-sky-500/[0.04] to-transparent">
+                    <div class="flex flex-wrap items-center gap-2 min-w-0">
+                        <span class="px-2.5 py-0.5 rounded-md bg-sky-400 text-zinc-950 font-mono text-[10px] font-extrabold uppercase tracking-wider shrink-0">⚙ Własny model · LIVE</span>
+                        <span class="font-mono text-sm sm:text-base font-extrabold tabular" :class="scopedStats.total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(scopedStats.total_profit, 2) + ' j'"></span>
+                        <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold tabular" :class="scopedStats.yield_val >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'" x-text="'Yield ' + fmtSigned(scopedStats.yield_val, 2) + '%'"></span>
+                        <span class="text-[11px] font-mono text-zinc-400 tabular" x-text="fmtPLN(scopedStats.total_profit * safeUnitPLN) + ' · obrót ' + fmtNum(scopedStats.total_stake, 2) + ' j' + (scopedStats.skipped > 0 ? (' · pominięto ' + scopedStats.skipped + ' k.') : '')"></span>
+                    </div>
+                    <button @click="showCustomEditor = !showCustomEditor"
+                            class="px-3 py-1.5 rounded-lg border border-white/[0.15] bg-zinc-950/85 hover:bg-white/[0.08] text-[11px] font-mono text-zinc-200 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0">
+                        <span x-text="showCustomEditor ? 'Schowaj edytor ▴' : 'Edytuj progi ▾'"></span>
+                    </button>
+                </div>
+
+                <div x-show="showCustomEditor" x-transition class="px-4 sm:px-6 pb-5 pt-4 border-t border-white/[0.08] space-y-4">
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                        <span class="text-zinc-400 mr-1">Szablony:</span>
+                        <button @click="applyCustomPreset('balanced')" class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-white/[0.1] hover:border-sky-400/60 text-zinc-200 hover:text-white transition cursor-pointer">1 / 0,5 / 0,25 / 0,1</button>
+                        <button @click="applyCustomPreset('stepped')" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-400/35 hover:border-emerald-400/75 text-emerald-200 hover:text-white transition cursor-pointer">Progresywny (1 / 0,4 / 0,2 / 0,1)</button>
+                        <button @click="applyCustomPreset('no10')" class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-white/[0.1] hover:border-sky-400/60 text-zinc-200 hover:text-white transition cursor-pointer">Bez kursów ≥10 (0j)</button>
+                        <button @click="applyCustomPreset('no5')" class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-white/[0.1] hover:border-sky-400/60 text-zinc-200 hover:text-white transition cursor-pointer">Bez kursów ≥5 (0j)</button>
+                        <button @click="applyCustomPreset('onlylow')" class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-white/[0.1] hover:border-sky-400/60 text-zinc-200 hover:text-white transition cursor-pointer">Tylko kursy &lt;3,00</button>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <template x-for="(tier, idx) in customTiers" :key="idx">
+                            <div class="rounded-xl bg-zinc-950/90 border border-white/[0.09] px-3.5 sm:px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                <div class="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-[13px]">
+                                    <span class="px-2 py-0.5 rounded bg-white/[0.06] text-zinc-400 text-[11px] font-bold" x-text="'Próg ' + (idx + 1)"></span>
+                                    <template x-if="idx === 0 && customTiers.length > 1">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-zinc-300">Kurs &lt;</span>
+                                            <input type="number" step="0.1" min="1.01" max="500" x-model.number="tier.maxOdds" @input="onCustomChange()" @blur="normalizeCustomTiers()"
+                                                   class="w-20 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/[0.16] focus:border-sky-400 focus:outline-none text-white font-bold text-center tabular">
+                                        </div>
+                                    </template>
+                                    <template x-if="customTiers.length === 1">
+                                        <span class="text-zinc-200 font-semibold">Wszystkie kursy</span>
+                                    </template>
+                                    <template x-if="idx > 0 && idx < customTiers.length - 1">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-zinc-300">Od</span>
+                                            <span class="px-2 py-1 rounded-md bg-white/[0.05] text-zinc-200 font-semibold tabular" x-text="fmtNum(customTiers[idx - 1].maxOdds, 2)"></span>
+                                            <span class="text-zinc-400">do &lt;</span>
+                                            <input type="number" step="0.5" min="1.05" max="1000" x-model.number="tier.maxOdds" @input="onCustomChange()" @blur="normalizeCustomTiers()"
+                                                   class="w-20 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/[0.16] focus:border-sky-400 focus:outline-none text-white font-bold text-center tabular">
+                                        </div>
+                                    </template>
+                                    <template x-if="idx === customTiers.length - 1 && customTiers.length > 1">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-zinc-300">Kurs ≥</span>
+                                            <span class="px-2.5 py-1 rounded-md bg-white/[0.06] text-amber-300 font-bold tabular" x-text="fmtNum(customTiers[idx - 1].maxOdds, 2)"></span>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between md:justify-end gap-2.5 sm:gap-3.5 font-mono tabular">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[11px] text-zinc-400">Stawka:</span>
+                                        <div class="flex items-center rounded-lg bg-zinc-900 border focus-within:border-sky-400 overflow-hidden" :class="Number(tier.stake) <= 0 ? 'border-amber-400/45' : 'border-white/[0.18]'">
+                                            <input type="number" step="0.05" min="0" max="100" x-model.number="tier.stake" @input="onCustomChange()"
+                                                   class="w-16 sm:w-20 px-2.5 py-1.5 bg-transparent focus:outline-none text-white font-extrabold text-right text-xs sm:text-sm tabular">
+                                            <span class="pr-2.5 pl-0.5 text-[11px] text-zinc-400 font-semibold">j</span>
+                                        </div>
+                                        <span class="text-[11px] min-w-[66px] text-right" :class="Number(tier.stake) <= 0 ? 'text-amber-300 font-bold' : 'text-zinc-400'"
+                                              x-text="Number(tier.stake) <= 0 ? 'POMIŃ' : fmtPLNNoSign((Number(tier.stake) || 0) * safeUnitPLN)"></span>
+                                    </div>
+                                    <div class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/[0.03] border border-white/[0.07] text-[11px] min-w-[144px] justify-between">
+                                        <span class="text-zinc-400" x-text="(customTierStat(idx).total || 0) + ' k.'"></span>
+                                        <span class="font-bold" :class="Number(tier.stake) <= 0 ? 'text-zinc-500' : (customTierStat(idx).profit >= 0 ? 'text-emerald-400' : 'text-rose-400')"
+                                              x-text="Number(tier.stake) <= 0 ? 'wyklucz.' : (fmtSigned(customTierStat(idx).profit, 1) + 'j')"></span>
+                                    </div>
+                                    <button x-show="customTiers.length > 1" @click="removeCustomTier(idx)" class="w-7 h-7 rounded-lg border border-white/[0.1] hover:border-rose-400/60 hover:bg-rose-500/15 text-zinc-400 hover:text-rose-300 flex items-center justify-center text-xs transition cursor-pointer shrink-0">✕</button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button @click="addCustomTier()" :disabled="customTiers.length >= 8"
+                                    :class="customTiers.length >= 8 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-sky-500/20 hover:border-sky-400/70 cursor-pointer'"
+                                    class="px-3.5 py-1.5 rounded-lg border border-sky-400/40 bg-sky-500/10 text-xs font-mono font-semibold text-sky-200 transition">+ Dodaj próg kursowy</button>
+                            <button @click="applyCustomPreset('balanced')" class="px-3 py-1.5 rounded-lg border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.09] text-xs font-mono text-zinc-300 hover:text-white transition cursor-pointer">Reset</button>
+                        </div>
+                        <p class="text-[11px] text-zinc-400">Wpisz <code class="text-amber-300 font-mono font-bold">0</code>, aby pominąć dany przedział kursów.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 1: PRZEGLĄD -->
+            <div x-show="section === 'overview'" class="space-y-5 sm:space-y-7">
+                <!-- Rules Banner -->
+                <section x-show="currentModel !== 'custom'" class="card rounded-2xl overflow-hidden border-white/[0.12]">
+                    <div class="px-4 sm:px-6 py-3.5 flex items-start sm:items-center justify-between gap-3 bg-white/[0.025]">
+                        <div class="flex flex-wrap items-center gap-2 min-w-0">
+                            <span class="px-2 py-0.5 rounded-md bg-white text-zinc-950 font-mono text-[10px] font-extrabold uppercase tracking-wider shrink-0">Zasady liczenia</span>
+                            <span class="text-sm font-bold text-white leading-snug" x-text="activeModelMeta.name"></span>
+                            <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold border shrink-0"
+                                  :class="taxMode === 'zero' ? 'bg-amber-400/15 border-amber-400/45 text-amber-200' : 'bg-white/[0.06] border-white/[0.14] text-zinc-200'"
+                                  x-text="taxMode === 'zero' ? 'Symulacja: 0% podatku wszędzie' : (activeTipster ? activeTipster.tax_badge_real : 'Podatek 12%')"></span>
+                        </div>
+                        <button @click="showRules = !showRules"
+                                class="px-3 py-1.5 rounded-lg border border-white/[0.15] bg-zinc-950/85 hover:bg-white/[0.08] text-[11px] font-mono text-zinc-200 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0">
+                            <span x-text="showRules ? 'Schowaj ▴' : 'Pokaż ▾'"></span>
+                        </button>
+                    </div>
+                    <div x-show="showRules" x-transition class="px-4 sm:px-6 pb-5 pt-4 border-t border-white/[0.07] space-y-3.5">
+                        <p class="text-[13px] text-zinc-300 leading-relaxed max-w-4xl" x-text="activeModelMeta.why"></p>
+                        <div class="grid grid-cols-1 gap-3" :class="(activeModelMeta.rules || []).length === 1 ? 'sm:grid-cols-1' : ((activeModelMeta.rules || []).length === 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3')">
+                            <template x-for="(rule, ri) in (activeModelMeta.rules || [])" :key="ri">
+                                <div class="rounded-xl bg-zinc-950/85 border border-white/[0.09] p-3.5 flex items-start gap-3.5">
+                                    <div class="px-2.5 py-2 rounded-lg border font-mono text-center shrink-0 min-w-[74px]"
+                                         :class="{
+                                             'bg-white/[0.08] border-white/20 text-white': rule.color === 'zinc',
+                                             'bg-sky-500/15 border-sky-400/35 text-sky-200': rule.color === 'sky',
+                                             'bg-amber-500/15 border-amber-400/35 text-amber-200': rule.color === 'amber',
+                                             'bg-purple-500/15 border-purple-400/35 text-purple-200': rule.color === 'purple'
+                                         }">
+                                        <div class="text-xs font-extrabold leading-tight" x-text="rule.stake"></div>
+                                        <div class="text-[11px] opacity-85 mt-1 leading-tight" x-text="fmtRulePln(rule.stake)"></div>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="text-[13px] font-semibold text-white leading-snug" x-text="rule.title"></div>
+                                        <div class="text-xs text-zinc-400 mt-1 leading-relaxed" x-text="rule.desc"></div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Active Context Banner -->
+                <div x-show="globalSport !== 'ALL' || taxMode === 'zero' || currentMonth !== 'ALL'" x-cloak
+                     class="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 rounded-xl bg-white/[0.045] border border-white/[0.11] text-xs">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-zinc-300 font-medium">Aktywny widok:</span>
+                        <span x-show="globalSport !== 'ALL'" class="px-2.5 py-0.5 rounded-md bg-sky-500/20 text-sky-200 font-medium" x-text="'Tylko ' + categoryLabel(globalSport, true)"></span>
+                        <span x-show="taxMode === 'zero'" class="px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-200 font-mono">Symulacja 0% podatku</span>
+                        <span x-show="currentMonth !== 'ALL'" class="px-2.5 py-0.5 rounded-md bg-white/15 text-white font-mono" x-text="formatMonthName(currentMonth)"></span>
+                    </div>
+                    <button @click="resetGlobalContext()" class="text-zinc-300 hover:text-white font-mono text-xs underline cursor-pointer">Przywróć pełny audyt</button>
+                </div>
+
+                <!-- Hero Verdict + Chart -->
+                <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
+                    <div class="lg:col-span-5 card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-6">
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-zinc-300">
+                                    <span class="w-1.5 h-1.5 rounded-full" :class="scopedStats.total_profit >= 0 ? 'bg-emerald-400' : 'bg-rose-500'"></span>
+                                    <span x-text="activeContextTitle"></span>
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.1] font-mono text-[11px] text-zinc-200 shrink-0" x-text="shortModelLabel(currentModel)"></span>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center gap-2.5">
+                                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                                        Audyt <span class="text-zinc-400 font-semibold" x-text="activeTipster ? activeTipster.handle : ''"></span>
+                                    </h1>
+                                    <span x-show="catalog.is_demo" class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 font-mono text-[10px] font-bold text-sky-300">DEMO</span>
+                                </div>
+                                <p class="text-[13px] text-zinc-300/90 mt-1.5 leading-relaxed" x-text="activeTipster ? activeTipster.sources_desc : ''"></p>
+                                <div x-show="auditMeta.updated_at" class="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-mono text-zinc-400">
+                                    <span class="inline-flex items-center gap-1.5 text-emerald-300/90">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                        <span x-text="'Aktualizacja: ' + auditMeta.updated_at"></span>
+                                    </span>
+                                    <span class="text-zinc-600">·</span>
+                                    <span x-text="fmtInt(auditMeta.with_screenshots) + ' ze screenem'"></span>
+                                    <span class="text-zinc-600">·</span>
+                                    <button @click="showMethodology = true" class="underline hover:text-white cursor-pointer">Zgodność danych</button>
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-white/[0.08] space-y-2">
+                                <div class="text-[11px] font-mono uppercase tracking-wider text-zinc-400" x-text="taxMode === 'zero' ? 'Bilans netto (symulacja 0% podatku)' : 'Bilans netto po realnym podatku'"></div>
+                                <div class="flex flex-wrap items-baseline gap-3">
+                                    <div class="text-4xl sm:text-5xl font-mono font-extrabold tracking-tight tabular" :class="scopedStats.total_profit >= 0 ? 'text-emerald-400' : 'text-rose-500'" x-text="fmtSigned(scopedStats.total_profit, 2) + ' j'"></div>
+                                    <span class="px-2.5 py-1 rounded-md font-mono text-xs font-bold tabular" :class="scopedStats.yield_val >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'" x-text="'Yield ' + fmtSigned(scopedStats.yield_val, 2) + '%'"></span>
+                                </div>
+                                <div class="text-xs sm:text-[13px] font-mono text-zinc-300 tabular leading-relaxed">
+                                    <strong :class="scopedStats.total_profit >= 0 ? 'text-emerald-300' : 'text-rose-300'" x-text="fmtPLN(scopedStats.total_profit * safeUnitPLN)"></strong>
+                                    <span class="text-zinc-400" x-text="' · 1j = ' + safeUnitPLN + ' zł · obrót ' + fmtNum(scopedStats.total_stake, 2) + ' j'"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 pt-4 border-t border-white/[0.08] font-mono tabular">
+                            <div class="rounded-xl bg-zinc-950/75 border border-white/[0.07] p-3.5">
+                                <div class="text-[11px] uppercase tracking-wide text-zinc-400">Kupony</div>
+                                <div class="text-xl font-bold text-white mt-1" x-text="fmtInt(scopedStats.total)"></div>
+                                <div class="text-xs mt-1">
+                                    <span class="text-emerald-400 font-semibold" x-text="scopedStats.won + 'W'"></span><span class="text-zinc-500">/</span><span class="text-rose-400 font-semibold" x-text="scopedStats.lost + 'L'"></span><span class="text-zinc-500">/</span><span class="text-zinc-400" x-text="scopedStats.void + 'V'"></span>
+                                </div>
+                            </div>
+                            <div class="rounded-xl bg-zinc-950/75 border border-white/[0.07] p-3.5">
+                                <div class="text-[11px] uppercase tracking-wide text-zinc-400">Skuteczność</div>
+                                <div class="text-xl font-bold text-white mt-1" x-text="fmtNum(scopedStats.win_rate, 1) + '%'"></div>
+                                <div class="text-xs text-zinc-400 mt-1" x-text="'Śr. traf. @' + fmtNum(scopedStats.avg_win_odds, 2)"></div>
+                            </div>
+                            <div class="rounded-xl bg-zinc-950/75 border border-white/[0.07] p-3.5">
+                                <div class="text-[11px] uppercase tracking-wide text-zinc-400">Max Drawdown</div>
+                                <div class="text-xl font-bold text-rose-400 mt-1" x-text="fmtSigned(scopedRisk.max_drawdown, 2) + ' j'"></div>
+                                <div class="text-xs text-zinc-400 mt-1" x-text="fmtPLN((scopedRisk.max_drawdown || 0) * safeUnitPLN)"></div>
+                            </div>
+                            <div class="rounded-xl bg-zinc-950/75 border border-white/[0.07] p-3.5">
+                                <div class="text-[11px] uppercase tracking-wide text-zinc-400">Czarne serie</div>
+                                <div class="text-xl font-bold text-rose-400 mt-1" x-text="(scopedRisk.max_loss_streak || 0) + ' L z rzędu'"></div>
+                                <div class="text-xs text-zinc-400 mt-1" x-text="(scopedRisk.max_red_days || 0) + ' dni na minus (' + fmtNum(scopedRisk.red_days_pct, 0) + '%)'"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 overflow-hidden">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-white">Przebieg kapitału w czasie</h2>
+                                <p class="text-xs sm:text-[13px] text-zinc-400 mt-0.5" x-text="chartTab === 'equity' ? 'Skumulowany bilans netto (linia = 0 j)' : (chartTab === 'daily' ? 'Dzienny wynik (kliknij słupek → Kalendarz)' : 'Bilans w kolejnych miesiącach')"></p>
+                            </div>
+                            <div class="inline-flex p-1 rounded-xl bg-zinc-950 border border-white/[0.09] text-xs self-start sm:self-auto shrink-0">
+                                <button @click="setChartTab('equity')" :class="chartTab === 'equity' ? 'bg-white text-zinc-950 font-semibold' : 'text-zinc-300 hover:text-white'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">Krzywa</button>
+                                <button @click="setChartTab('daily')" :class="chartTab === 'daily' ? 'bg-white text-zinc-950 font-semibold' : 'text-zinc-300 hover:text-white'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">Dziennie</button>
+                                <button @click="setChartTab('monthly')" :class="chartTab === 'monthly' ? 'bg-white text-zinc-950 font-semibold' : 'text-zinc-300 hover:text-white'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">Miesiące</button>
+                            </div>
+                        </div>
+
+                        <div class="relative h-[240px] sm:h-[300px] w-full">
+                            <canvas id="v2Chart"></canvas>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-white/[0.08] font-mono tabular">
+                            <template x-for="m in scopedMonths" :key="m.month">
+                                <button @click="toggleMonth(m.month)"
+                                        :class="currentMonth === m.month ? 'bg-white/[0.13] border-white/65' : 'bg-zinc-950/75 border-white/[0.08] hover:border-white/25'"
+                                        class="rounded-xl border p-3 text-left transition cursor-pointer">
+                                    <div class="flex items-center justify-between text-[11px] text-zinc-400">
+                                        <span x-text="formatMonthName(m.month)"></span>
+                                        <span x-text="m.total + ' k.'"></span>
+                                    </div>
+                                    <div class="text-sm sm:text-[15px] font-bold mt-1" :class="m.total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(m.total_profit, 1) + ' j'"></div>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Wallet Simulator + 5-Model Comparison -->
+                <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+                    <div class="lg:col-span-7 card rounded-2xl p-5 sm:p-6 flex flex-col gap-4 sm:gap-5">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-white">Symulator portfela</h2>
+                            <p class="text-xs sm:text-[13px] text-zinc-400 mt-1">Ustaw swoją stawkę bazową za 1 jednostkę oraz moment wejścia w typy.</p>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="space-y-2">
+                                <div class="text-[11px] font-mono uppercase tracking-wider text-zinc-400">Moment wejścia w typy</div>
+                                <div class="grid gap-1 sm:gap-1.5 p-1 rounded-xl bg-zinc-950 border border-white/[0.09] font-mono text-[11px] sm:text-xs"
+                                     :style="'grid-template-columns: repeat(' + simPresets.length + ', minmax(0, 1fr))'">
+                                    <template x-for="p in simPresets" :key="p.date">
+                                        <button @click="setSimStart(p.date)"
+                                                :class="simStartDate === p.date ? 'bg-white text-zinc-950 font-bold shadow-sm' : 'text-zinc-300 hover:text-white'"
+                                                class="py-2 px-1 rounded-lg transition cursor-pointer text-center whitespace-nowrap">
+                                            <span class="hidden sm:inline" x-text="p.label"></span>
+                                            <span class="sm:hidden" x-text="p.short"></span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label for="v2UnitInput" class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400">Twoja stawka bazowa za 1 jednostkę</label>
+                                <div class="relative flex items-center">
+                                    <input id="v2UnitInput" type="number" inputmode="numeric" min="1" max="100000" step="10" x-model.number="unitPLN"
+                                           class="w-full h-12 pl-4 pr-20 rounded-xl bg-zinc-950 border border-white/25 focus:border-white/70 text-xl font-mono font-extrabold text-white tabular focus:outline-none transition">
+                                    <span class="absolute right-4 text-xs font-mono font-semibold text-zinc-400 pointer-events-none">zł / 1j</span>
+                                </div>
+                                <div class="grid grid-cols-5 gap-1.5 sm:gap-2 font-mono text-xs">
+                                    <template x-for="val in [10, 20, 50, 100, 200]" :key="val">
+                                        <button @click="unitPLN = val"
+                                                :class="safeUnitPLN === val ? 'bg-white text-zinc-950 border-white font-bold shadow-sm' : 'bg-zinc-950/85 text-zinc-300 border-white/[0.1] hover:text-white'"
+                                                class="py-2 rounded-lg border transition cursor-pointer text-center" x-text="val + ' zł'"></button>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 sm:gap-2.5 font-mono tabular">
+                            <div class="rounded-xl bg-zinc-950/80 border border-white/[0.07] px-3 py-2.5">
+                                <div class="text-[10px] uppercase tracking-wider text-zinc-400">Łączny obrót</div>
+                                <div class="text-sm sm:text-[15px] font-bold text-white mt-0.5 truncate" x-text="fmtPLNNoSign(simStats.total_stake * safeUnitPLN)"></div>
+                                <div class="text-[11px] text-zinc-500 mt-0.5" x-text="fmtNum(simStats.total_stake, 1) + ' j'"></div>
+                            </div>
+                            <div class="rounded-xl bg-zinc-950/80 border border-white/[0.07] px-3 py-2.5">
+                                <div class="text-[10px] uppercase tracking-wider text-zinc-400">Rozliczone</div>
+                                <div class="text-sm sm:text-[15px] font-bold mt-0.5 truncate">
+                                    <span class="text-emerald-400" x-text="simStats.won + 'W'"></span><span class="text-zinc-600">/</span><span class="text-rose-400" x-text="simStats.lost + 'L'"></span>
+                                </div>
+                                <div class="text-[11px] text-zinc-500 mt-0.5" x-text="'Traf. ' + fmtNum(simStats.win_rate, 1) + '%'"></div>
+                            </div>
+                            <div class="rounded-xl bg-zinc-950/80 border border-white/[0.07] px-3 py-2.5">
+                                <div class="text-[10px] uppercase tracking-wider text-zinc-400">Śr. na kupon</div>
+                                <div class="text-sm sm:text-[15px] font-bold mt-0.5 truncate" :class="simStats.total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'"
+                                     x-text="fmtSigned((simStats.won + simStats.lost) ? (simStats.total_profit * safeUnitPLN / (simStats.won + simStats.lost)) : 0, 2) + ' zł'"></div>
+                                <div class="text-[11px] text-zinc-500 mt-0.5" x-text="'Yield ' + fmtSigned(simStats.yield_val, 2) + '%'"></div>
+                            </div>
+                        </div>
+
+                        <div class="mt-auto rounded-xl p-4 sm:p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                             :class="simStats.total_profit >= 0 ? 'bg-emerald-500/[0.09] border-emerald-500/30' : 'bg-rose-500/[0.09] border-rose-500/30'">
+                            <div class="text-xs sm:text-[13px] text-zinc-200 space-y-1">
+                                <div>Wynik od <strong class="text-white" x-text="simStartLabel"></strong> przy stawce <strong class="text-white font-mono" x-text="safeUnitPLN + ' zł / 1j'"></strong></div>
+                                <div class="text-xs font-mono text-zinc-300">
+                                    <span x-text="simStats.total + ' kuponów'"></span> · Bilans: <span :class="simStats.total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(simStats.total_profit, 2) + ' j'"></span> · Yield: <span :class="simStats.yield_val >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(simStats.yield_val, 2) + '%'"></span>
+                                </div>
+                            </div>
+                            <div class="text-3xl sm:text-[34px] font-mono font-extrabold tabular shrink-0" :class="simStats.total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtPLN(simStats.total_profit * safeUnitPLN)"></div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 card rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-white">Wynik w 5 modelach</h2>
+                                <p class="text-xs sm:text-[13px] text-zinc-400 mt-0.5">Porównanie bilansu w zależności od stawkowania.</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full border font-mono text-[10px] font-bold shrink-0"
+                                  :class="modelsPlusCount === 5 ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300' : (modelsPlusCount === 0 ? 'bg-rose-500/15 border-rose-500/35 text-rose-300' : 'bg-white/10 border-white/20 text-zinc-200')"
+                                  x-text="modelsPlusCount === 5 ? '5/5 PLUS' : (modelsPlusCount === 0 ? '5/5 MINUS' : modelsPlusCount + '/5 PLUS')"></span>
+                        </div>
+
+                        <div class="space-y-2">
+                            <template x-for="m in stakingModels" :key="m.key">
+                                <button @click="setModel(m.key)"
+                                        :class="currentModel === m.key ? 'bg-white/[0.1] border-white/55 shadow-sm' : 'bg-zinc-950/70 border-white/[0.07] hover:border-white/25'"
+                                        class="w-full rounded-xl border px-4 py-2.5 text-left transition cursor-pointer flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="text-[13px] font-semibold text-white flex items-center gap-2">
+                                            <span class="truncate" x-text="m.short"></span>
+                                            <span x-show="currentModel === m.key" class="px-1.5 py-0.5 rounded bg-white text-zinc-950 font-mono text-[9px] font-extrabold shrink-0">AKTYWNY</span>
+                                        </div>
+                                        <div class="text-[11px] font-mono text-zinc-400 truncate mt-0.5" x-text="m.short_rule"></div>
+                                    </div>
+                                    <div class="text-right font-mono tabular shrink-0">
+                                        <div class="text-sm font-bold" :class="modelSummary(m.key).total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(modelSummary(m.key).total_profit, 2) + ' j'"></div>
+                                        <div class="text-[11px] text-zinc-400 mt-0.5" x-text="fmtSigned(modelSummary(m.key).yield_val, 2) + '%'"></div>
+                                    </div>
+                                </button>
+                            </template>
+
+                            <div class="pt-1.5 border-t border-dashed border-white/[0.1]">
+                                <button @click="selectCustomModel(true)"
+                                        :class="currentModel === 'custom' ? 'bg-sky-500/20 border-sky-400/75 shadow-sm' : 'bg-sky-500/[0.06] border-sky-400/30 hover:border-sky-400/65'"
+                                        class="w-full rounded-xl border px-4 py-2.5 text-left transition cursor-pointer flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="text-[13px] font-semibold text-sky-100 flex items-center gap-2">
+                                            <span class="truncate">⚙ Własny model (na żywo)</span>
+                                            <span x-show="currentModel === 'custom'" class="px-1.5 py-0.5 rounded bg-sky-400 text-zinc-950 font-mono text-[9px] font-extrabold shrink-0">AKTYWNY</span>
+                                        </div>
+                                        <div class="text-[11px] font-mono text-sky-200/75 truncate mt-0.5" x-text="customModelFormula()"></div>
+                                    </div>
+                                    <div class="text-right font-mono tabular shrink-0">
+                                        <div class="text-sm font-bold" :class="modelSummary('custom').total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(modelSummary('custom').total_profit, 2) + ' j'"></div>
+                                        <div class="text-[11px] text-zinc-400 mt-0.5" x-text="fmtSigned(modelSummary('custom').yield_val, 2) + '%'"></div>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- SECTION 2: KALENDARZ -->
+            <div x-show="section === 'calendar'" x-cloak class="space-y-5 sm:space-y-6">
+                <section class="card rounded-2xl p-4 sm:p-6 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold text-white">Kalendarz wyników dzień po dniu</h2>
+                            <p class="text-xs sm:text-[13px] text-zinc-300 mt-1">
+                                <span class="font-mono text-emerald-400 font-semibold" x-text="greenDaysCount + ' dni na plus'"></span> ·
+                                <span class="font-mono text-rose-400 font-semibold" x-text="redDaysCount + ' dni na minus'"></span>
+                                <span class="text-zinc-400"> · Kliknij dzień, aby obejrzeć kupony poniżej.</span>
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 font-mono text-xs tabular shrink-0">
+                            <button x-show="bestDay" @click="selectCalendarDay(bestDay.date)" class="px-3 py-2 rounded-xl bg-emerald-500/25 border border-emerald-300/70 text-emerald-100 hover:bg-emerald-500/35 transition cursor-pointer flex items-center gap-1.5">
+                                <span class="text-emerald-300 font-extrabold">▲ MAX</span>
+                                <span x-text="bestDay ? (formatShortDate(bestDay.date) + ' · ' + fmtSigned(bestDay.profit, 1) + 'j') : ''"></span>
+                            </button>
+                            <button x-show="worstDay" @click="selectCalendarDay(worstDay.date)" class="px-3 py-2 rounded-xl bg-rose-500/25 border border-rose-300/70 text-rose-100 hover:bg-rose-500/35 transition cursor-pointer flex items-center gap-1.5">
+                                <span class="text-rose-200 font-extrabold">▼ MIN</span>
+                                <span x-text="worstDay ? (formatShortDate(worstDay.date) + ' · ' + fmtSigned(worstDay.profit, 1) + 'j') : ''"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 overflow-x-auto thin-scroll pb-1">
+                        <button @click="calMonthFilter = 'ALL'" :class="calMonthFilter === 'ALL' ? 'bg-white text-zinc-950 font-semibold' : 'bg-zinc-950 text-zinc-300 border border-white/[0.1] hover:text-white'" class="px-3.5 py-1.5 rounded-lg text-xs shrink-0 transition cursor-pointer">Wszystkie dni</button>
+                        <template x-for="m in scopedMonths" :key="m.month">
+                            <button @click="calMonthFilter = (calMonthFilter === m.month ? 'ALL' : m.month)" :class="calMonthFilter === m.month ? 'bg-white text-zinc-950 font-semibold' : 'bg-zinc-950 text-zinc-300 border border-white/[0.1] hover:text-white'" class="px-3.5 py-1.5 rounded-lg text-xs font-mono shrink-0 transition cursor-pointer flex items-center gap-1.5">
+                                <span class="font-sans" x-text="formatMonthName(m.month)"></span>
+                                <span :class="calMonthFilter === m.month ? '' : (m.total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400')" x-text="fmtSigned(m.total_profit, 0) + 'j'"></span>
+                            </button>
+                        </template>
+                    </div>
+
+                    <div class="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-9 lg:grid-cols-10 gap-1.5 sm:gap-2">
+                        <template x-for="d in calendarVisibleDates" :key="d.date">
+                            <button @click="selectCalendarDay(d.date)"
+                                    :class="[dayTileClass(d), selectedCalDate === d.date ? 'ring-2 ring-white ring-offset-2 ring-offset-[#111114] scale-[1.03] z-10' : '']"
+                                    class="cal-tile rounded-xl border px-1 sm:px-2 py-2.5 sm:py-3 text-center font-mono cursor-pointer flex flex-col items-center justify-center">
+                                <span class="text-[10px] sm:text-[11px] leading-none" :class="(isBestDay(d.date) || isWorstDay(d.date)) ? 'text-white font-semibold' : 'opacity-85'" x-text="formatShortDate(d.date)"></span>
+                                <span class="text-xs sm:text-[13px] font-bold leading-tight mt-1 tabular" x-text="fmtSigned(d.profit, 1)"></span>
+                                <span x-show="isBestDay(d.date)" class="text-[8px] font-extrabold tracking-wider text-emerald-100 leading-none mt-1">MAX</span>
+                                <span x-show="isWorstDay(d.date)" class="text-[8px] font-extrabold tracking-wider text-rose-100 leading-none mt-1">MIN</span>
+                            </button>
+                        </template>
+                    </div>
+                </section>
+
+                <section x-show="selectedCalDate" x-cloak class="card rounded-2xl p-4 sm:p-6 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 pb-4 border-b border-white/[0.08]">
+                        <div class="flex items-center gap-3">
+                            <div class="flex items-center gap-1.5">
+                                <button @click="stepCalendarDay(1)" :disabled="!canStepOlder" class="w-9 h-9 rounded-lg border border-white/[0.14] bg-zinc-950 hover:bg-white/[0.1] disabled:opacity-30 text-white font-mono text-sm cursor-pointer">←</button>
+                                <button @click="stepCalendarDay(-1)" :disabled="!canStepNewer" class="w-9 h-9 rounded-lg border border-white/[0.14] bg-zinc-950 hover:bg-white/[0.1] disabled:opacity-30 text-white font-mono text-sm cursor-pointer">→</button>
+                            </div>
+                            <div>
+                                <div class="text-[11px] font-mono uppercase tracking-wider text-zinc-400">Podgląd dnia</div>
+                                <h3 class="text-base sm:text-lg font-bold text-white font-mono" x-text="selectedCalDate"></h3>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 font-mono text-xs tabular">
+                            <span class="text-zinc-300" x-text="selectedDayMetrics.total + ' kup. (' + selectedDayMetrics.won + 'W / ' + selectedDayMetrics.lost + 'L)'"></span>
+                            <span class="px-2.5 py-1 rounded-lg font-bold" :class="selectedDayMetrics.total_profit >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'" x-text="fmtSigned(selectedDayMetrics.total_profit, 2) + ' j (' + fmtSigned(selectedDayMetrics.yield_val, 1) + '%)'"></span>
+                            <button @click="openDayInArchive(selectedCalDate)" class="px-3 py-1.5 rounded-lg border border-white/[0.15] hover:bg-white/[0.08] text-zinc-200 transition cursor-pointer">Otwórz w Archiwum →</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <template x-for="cp in selectedDayCoupons.slice(0, calDayLimit)" :key="cp.id">
+                            <div class="rounded-xl bg-zinc-950/80 border border-white/[0.08] p-4 flex flex-col justify-between gap-3">
+                                <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
+                                    <span class="text-zinc-400 truncate" x-text="'#' + cp.id + ' · ' + categoryLabel(cp.category) + ' · ' + (cp.bookmaker || 'Superbet')"></span>
+                                    <span class="px-2 py-0.5 rounded-md font-bold tabular shrink-0" :class="cp.status === 'WON' ? 'bg-emerald-500/15 text-emerald-300' : (cp.status === 'LOST' ? 'bg-rose-500/15 text-rose-300' : 'bg-zinc-800 text-zinc-300')" x-text="cp.status === 'VOID' ? 'VOID' : (cp.status === 'PENDING' ? 'W GRZE' : fmtSigned(cpProfit(cp), 2) + ' j')"></span>
+                                </div>
+                                <div class="divide-y divide-white/[0.06]">
+                                    <template x-for="(b, bi) in (cp.bets || [])" :key="bi">
+                                        <div class="py-1.5 first:pt-0 last:pb-0">
+                                            <div class="text-[13px] font-semibold text-white leading-snug" x-text="b.selection"></div>
+                                            <div class="text-xs text-zinc-400 mt-0.5 leading-snug" x-text="b.match + ' · ' + b.market"></div>
+                                            <div x-show="b.result_details" class="text-[11px] font-mono text-zinc-500 mt-0.5" x-text="b.result_details"></div>
+                                        </div>
+                                    </template>
+                                </div>
+                                <div class="flex items-center justify-between pt-2.5 border-t border-white/[0.07] font-mono text-xs">
+                                    <span class="text-zinc-300 tabular"><span class="text-amber-300 font-semibold" x-text="'@' + fmtNum(cp.total_odds, 2)"></span> · Stawka <span class="text-white" x-text="fmtNum(cpStake(cp), 2) + 'j'"></span></span>
+                                    <div class="flex items-center gap-3.5">
+                                        <button x-show="cp.image_name" @click="openModal(cp.image_name)" class="text-zinc-200 hover:text-white underline font-medium cursor-pointer">Screen</button>
+                                        <a x-show="cp.tweet_url" :href="cp.tweet_url" target="_blank" rel="noopener" class="text-zinc-400 hover:text-white">Post X ↗</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div x-show="selectedDayCoupons.length > calDayLimit" class="text-center pt-1">
+                        <button @click="calDayLimit += 24" class="px-5 py-2.5 rounded-xl border border-white/[0.14] bg-zinc-950 hover:bg-white/[0.08] text-xs font-mono text-zinc-200 cursor-pointer">Pokaż więcej kuponów (<span x-text="selectedDayCoupons.length - calDayLimit"></span> pozostało)</button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- SECTION 3: ANALIZA -->
+            <div x-show="section === 'analysis'" x-cloak class="space-y-7 sm:space-y-9">
+                <div class="space-y-3.5">
+                    <div class="flex items-baseline justify-between gap-2">
+                        <h2 class="text-xs sm:text-sm font-mono uppercase tracking-wider text-zinc-300">01 · Rozbicie wg kursów i rynków</h2>
+                        <span class="text-xs text-zinc-400 hidden sm:inline">Kliknij wiersz, aby otworzyć w Archiwum</span>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+                        <div class="card rounded-2xl p-4 sm:p-6 space-y-3.5">
+                            <h3 class="text-base font-bold text-white">Przedziały kursów</h3>
+                            <table class="w-full text-xs sm:text-[13px] font-mono tabular">
+                                <thead class="text-[11px] uppercase text-zinc-400 border-b border-white/[0.09]">
+                                    <tr>
+                                        <th class="py-2.5 text-left font-medium">Kurs</th>
+                                        <th class="py-2.5 px-2 text-right font-medium">Kup.</th>
+                                        <th class="py-2.5 px-2 text-right font-medium hidden sm:table-cell">Skut.</th>
+                                        <th class="py-2.5 px-2 text-right font-medium">Bilans</th>
+                                        <th class="py-2.5 text-right font-medium">Yield</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-white/[0.06]">
+                                    <template x-for="row in scopedOdds" :key="row.key">
+                                        <tr x-show="row.total > 0" @click="jumpArchive('odds', row.key)" class="cursor-pointer hover:bg-white/[0.04] transition">
+                                            <td class="py-3 pr-2 font-semibold text-amber-200 whitespace-nowrap" x-text="row.label"></td>
+                                            <td class="py-3 px-2 text-right text-zinc-300" x-text="row.total"></td>
+                                            <td class="py-3 px-2 text-right text-zinc-300 hidden sm:table-cell" x-text="fmtNum(row.win_rate, 1) + '%'"></td>
+                                            <td class="py-3 px-2 text-right font-bold whitespace-nowrap" :class="row.total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(row.total_profit, 2) + ' j'"></td>
+                                            <td class="py-3 text-right whitespace-nowrap" :class="row.yield_val >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(row.yield_val, 1) + '%'"></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="card rounded-2xl p-4 sm:p-6 space-y-3.5">
+                            <h3 class="text-base font-bold text-white">Rodzaje rynków</h3>
+                            <table class="w-full text-xs sm:text-[13px] font-mono tabular">
+                                <thead class="text-[11px] uppercase text-zinc-400 border-b border-white/[0.09]">
+                                    <tr>
+                                        <th class="py-2.5 text-left font-sans font-medium">Rynek</th>
+                                        <th class="py-2.5 px-2 text-right font-medium">Kup.</th>
+                                        <th class="py-2.5 px-2 text-right font-medium hidden sm:table-cell">Skut.</th>
+                                        <th class="py-2.5 px-2 text-right font-medium">Bilans</th>
+                                        <th class="py-2.5 text-right font-medium">Yield</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-white/[0.06]">
+                                    <template x-for="row in scopedMarkets" :key="row.key">
+                                        <tr @click="jumpArchive('market', row.key)" class="cursor-pointer hover:bg-white/[0.04] transition">
+                                            <td class="py-3 pr-3 font-sans font-medium text-zinc-100 leading-snug" x-text="row.label"></td>
+                                            <td class="py-3 px-2 text-right text-zinc-300" x-text="row.total"></td>
+                                            <td class="py-3 px-2 text-right text-zinc-300 hidden sm:table-cell" x-text="fmtNum(row.win_rate, 1) + '%'"></td>
+                                            <td class="py-3 px-2 text-right font-bold whitespace-nowrap" :class="row.total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(row.total_profit, 2) + ' j'"></td>
+                                            <td class="py-3 text-right whitespace-nowrap" :class="row.yield_val >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(row.yield_val, 1) + '%'"></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-3.5">
+                    <h2 class="text-xs sm:text-sm font-mono uppercase tracking-wider text-zinc-300" x-text="hasMultipleSports ? '02 · Dyscypliny, bukmacherzy i źródła' : '02 · Bukmacherzy i struktura typów'"></h2>
+                    <div class="grid grid-cols-1 gap-5 sm:gap-6" :class="hasMultipleSports ? 'lg:grid-cols-3' : 'lg:grid-cols-2'">
+                        <div x-show="hasMultipleSports" class="card rounded-2xl p-5 sm:p-6 space-y-3.5">
+                            <h3 class="text-base font-bold text-white">Dyscypliny</h3>
+                            <div class="space-y-2.5">
+                                <template x-for="sp in activeSports" :key="sp">
+                                    <button @click="setGlobalSport(globalSport === sp ? 'ALL' : sp)"
+                                            :class="globalSport === sp ? 'bg-white/[0.1] border-white/55' : 'bg-zinc-950/75 border-white/[0.08] hover:border-white/25'"
+                                            class="w-full rounded-xl border p-4 text-left transition cursor-pointer flex items-center justify-between font-mono tabular">
+                                        <div>
+                                            <div class="font-sans text-sm font-semibold text-white" x-text="categoryLabel(sp, true)"></div>
+                                            <div class="text-xs text-zinc-400 mt-1" x-text="(sportStat(sp).total || 0) + ' kup. · ' + fmtNum(sportStat(sp).win_rate, 1) + '%'"></div>
+                                        </div>
+                                        <div class="text-right">
+                                            <div class="text-sm font-bold" :class="(sportStat(sp).total_profit || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(sportStat(sp).total_profit, 2) + ' j'"></div>
+                                            <div class="text-xs mt-0.5" :class="(sportStat(sp).yield_val || 0) >= 0 ? 'text-emerald-400/90' : 'text-rose-400/90'" x-text="fmtSigned(sportStat(sp).yield_val, 1) + '%'"></div>
+                                        </div>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="card rounded-2xl p-5 sm:p-6 space-y-3.5">
+                            <h3 class="text-base font-bold text-white">Bukmacherzy</h3>
+                            <div class="divide-y divide-white/[0.06] text-xs sm:text-[13px] font-mono tabular">
+                                <template x-for="bm in scopedBookmakers" :key="bm.name">
+                                    <div @click="jumpArchive('bm', bm.name)" class="py-2.5 flex items-center justify-between gap-2 hover:bg-white/[0.04] px-2 -mx-2 rounded-lg cursor-pointer transition">
+                                        <div class="min-w-0">
+                                            <span class="font-sans text-zinc-100 font-medium truncate" x-text="bm.name"></span>
+                                            <span class="text-[11px] text-zinc-400 ml-1.5" x-text="'(' + bm.total + ' · ' + fmtSigned(bm.yield_val, 1) + '%)'"></span>
+                                        </div>
+                                        <span class="font-bold shrink-0" :class="bm.total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(bm.total_profit, 2) + ' j'"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="card rounded-2xl p-5 sm:p-6 space-y-3.5">
+                            <h3 class="text-base font-bold text-white" x-text="activeTipster ? activeTipster.sources_section_title : 'Źródła'"></h3>
+                            <div class="divide-y divide-white/[0.06] text-xs sm:text-[13px] font-mono tabular">
+                                <template x-for="src in scopedSources" :key="src.key">
+                                    <div @click="jumpArchive('src', src.key)" class="py-3 flex items-center justify-between gap-2 hover:bg-white/[0.04] px-2 -mx-2 rounded-lg cursor-pointer transition">
+                                        <div class="min-w-0">
+                                            <div class="font-sans text-zinc-100 font-medium truncate" x-text="src.label"></div>
+                                            <div class="text-[11px] text-zinc-400 mt-0.5" x-text="src.total + ' kup. · ' + src.won + 'W/' + src.lost + 'L · Yield ' + fmtSigned(src.yield_val, 1) + '%'"></div>
+                                        </div>
+                                        <span class="font-bold shrink-0" :class="src.total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(src.total_profit, 2) + ' j'"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="(allStats.top_players || []).length > 0" class="space-y-3.5">
+                    <div class="flex items-baseline justify-between gap-2">
+                        <h2 class="text-xs sm:text-sm font-mono uppercase tracking-wider text-zinc-300">03 · Top 12 najczęściej typowanych zawodników</h2>
+                        <span class="text-xs text-zinc-400 hidden sm:inline">Kliknij gracza → Archiwum</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                        <template x-for="(p, idx) in (allStats.top_players || [])" :key="p.name">
+                            <button @click="jumpArchive('player', p.search_key || p.name)" class="card rounded-xl p-4 text-left hover:border-white/30 transition cursor-pointer space-y-2.5">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="font-mono text-[11px] text-zinc-400" x-text="'#' + (idx + 1)"></span>
+                                            <span class="text-sm font-bold text-white truncate" x-text="p.name"></span>
+                                        </div>
+                                        <div class="text-xs font-mono text-zinc-300 mt-1">
+                                            <span x-text="p.total + ' kup.'"></span> · <span class="text-emerald-400" x-text="p.won + 'W'"></span> / <span class="text-rose-400" x-text="p.lost + 'L'"></span> <span class="text-zinc-400" x-text="'(' + fmtNum(p.win_rate, 0) + '%)'"></span>
+                                        </div>
+                                    </div>
+                                    <div class="text-right font-mono tabular shrink-0">
+                                        <div class="text-sm font-extrabold" :class="p.total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(p.total_profit, 2) + ' j'"></div>
+                                        <div class="text-[11px] mt-0.5" :class="p.yield_val >= 0 ? 'text-emerald-400/90' : 'text-rose-400/90'" x-text="fmtSigned(p.yield_val, 1) + '%'"></div>
+                                    </div>
+                                </div>
+                                <div class="h-1 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                                    <div class="h-full rounded-full" :class="p.total_profit >= 0 ? 'bg-emerald-400' : 'bg-rose-500'" :style="'width:' + Math.min(100, Math.max(4, p.win_rate || 0)) + '%'"></div>
+                                </div>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 4: ARCHIWUM -->
+            <div x-show="section === 'archive'" x-cloak class="space-y-5">
+                <section class="card rounded-2xl p-4 sm:p-6 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div class="text-xs sm:text-[13px] font-mono tabular text-zinc-300">
+                            Archiwum: <strong class="text-white" x-text="fmtInt(filteredCoupons.length)"></strong> kuponów ·
+                            Bilans widoku: <strong :class="filteredSummary.profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(filteredSummary.profit, 2) + ' j (' + fmtSigned(filteredSummary.yieldVal, 2) + '%)'"></strong>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button @click="exportCSV(true)" class="px-3 py-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-mono font-semibold text-emerald-200 cursor-pointer">Pobierz CSV widoku</button>
+                            <button x-show="hasArchiveFilters" x-cloak @click="resetArchiveFilters()" class="px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/45 text-xs font-mono text-rose-200 hover:bg-rose-500/30 cursor-pointer">Wyczyść filtry ✕</button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="text" x-model="searchQuery" @input="pageLimit = 50" placeholder="Szukaj gracza, meczu, bukmachera lub #ID..."
+                               class="flex-1 h-10 px-3.5 rounded-xl bg-zinc-950 border border-white/[0.12] text-xs sm:text-[13px] text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/40 transition">
+                        <div class="grid grid-cols-2 sm:flex items-center gap-2">
+                            <select x-model="currentStatus" @change="pageLimit = 50" class="h-10 px-3 rounded-xl bg-zinc-950 border border-white/[0.12] text-xs text-zinc-100">
+                                <option value="ALL">Status: Wszystkie</option>
+                                <option value="WON">Trafione (WON)</option>
+                                <option value="LOST">Przegrane (LOST)</option>
+                                <option value="VOID">Zwrot (VOID)</option>
+                                <option value="PENDING">W grze</option>
+                            </select>
+                            <button @click="showMoreFilters = !showMoreFilters" :class="showMoreFilters ? 'bg-white text-zinc-950 font-semibold border-white' : 'bg-zinc-950 text-zinc-200 border-white/[0.12] hover:border-white/30'" class="h-10 px-3.5 rounded-xl border text-xs transition cursor-pointer whitespace-nowrap">
+                                Więcej filtrów <span x-text="showMoreFilters ? '▴' : '▾'"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div x-show="showMoreFilters" x-cloak x-transition class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-3 border-t border-white/[0.08]">
+                        <select x-model="currentMarket" @change="pageLimit = 50" class="h-10 px-3 rounded-xl bg-zinc-950 border border-white/[0.12] text-xs text-zinc-100">
+                            <option value="ALL">Rynek: Wszystkie</option>
+                            <option value="player_stats">Statystyki graczy</option>
+                            <option value="betbuilder">BetBuilder</option>
+                            <option value="goalscorers">Strzelcy goli</option>
+                            <option value="cards">Kartki</option>
+                            <option value="goals_totals">Overy / bramki</option>
+                            <option value="ako">AKO / Dubel / Trebel</option>
+                            <option value="other">Pozostałe</option>
+                        </select>
+                        <select x-model="currentOddsBucket" @change="pageLimit = 50" class="h-10 px-3 rounded-xl bg-zinc-950 border border-white/[0.12] text-xs text-zinc-100">
+                            <option value="ALL">Kurs: Wszystkie</option>
+                            <option value="lt2">&lt; 2,00</option>
+                            <option value="2_3">2,00 – 2,99</option>
+                            <option value="3_5">3,00 – 4,99</option>
+                            <option value="5_10">5,00 – 9,99</option>
+                            <option value="10_15">10,00 – 14,99</option>
+                            <option value="15_30">15,00 – 29,99</option>
+                            <option value="30p">30,00+</option>
+                        </select>
+                        <select x-model="currentBookmaker" @change="pageLimit = 50" class="h-10 px-3 rounded-xl bg-zinc-950 border border-white/[0.12] text-xs text-zinc-100">
+                            <option value="ALL">Bukmacher: Wszyscy</option>
+                            <template x-for="bm in (allStats.by_bookmaker || [])" :key="bm.name">
+                                <option :value="bm.name" x-text="bm.name"></option>
+                            </template>
+                        </select>
+                        <select x-model="sortBy" class="h-10 px-3 rounded-xl bg-zinc-950 border border-white/[0.12] text-xs text-zinc-100">
+                            <option value="newest">Sort: Najnowsze</option>
+                            <option value="oldest">Sort: Najstarsze</option>
+                            <option value="profit_desc">Największa wygrana</option>
+                            <option value="odds_desc">Najwyższy kurs</option>
+                        </select>
+                    </div>
+
+                    <div x-show="archiveDate !== 'ALL' || currentMarket !== 'ALL' || currentOddsBucket !== 'ALL' || currentBookmaker !== 'ALL' || currentSource !== 'ALL'" x-cloak class="flex flex-wrap items-center gap-2 font-mono text-xs">
+                        <button x-show="archiveDate !== 'ALL'" @click="archiveDate = 'ALL'" class="px-2.5 py-1 rounded-lg bg-white/12 hover:bg-white/20 text-white cursor-pointer" x-text="'Dzień: ' + archiveDate + ' ✕'"></button>
+                        <button x-show="currentMarket !== 'ALL'" @click="currentMarket = 'ALL'" class="px-2.5 py-1 rounded-lg bg-white/12 hover:bg-white/20 text-white cursor-pointer" x-text="'Rynek: ' + marketLabel(currentMarket) + ' ✕'"></button>
+                        <button x-show="currentOddsBucket !== 'ALL'" @click="currentOddsBucket = 'ALL'" class="px-2.5 py-1 rounded-lg bg-white/12 hover:bg-white/20 text-white cursor-pointer" x-text="'Kurs: ' + oddsLabel(currentOddsBucket) + ' ✕'"></button>
+                        <button x-show="currentBookmaker !== 'ALL'" @click="currentBookmaker = 'ALL'" class="px-2.5 py-1 rounded-lg bg-white/12 hover:bg-white/20 text-white cursor-pointer" x-text="'Buk: ' + currentBookmaker + ' ✕'"></button>
+                        <button x-show="currentSource !== 'ALL'" @click="currentSource = 'ALL'" class="px-2.5 py-1 rounded-lg bg-white/12 hover:bg-white/20 text-white cursor-pointer" x-text="'Kategoria: ' + sourceLabel(currentSource) + ' ✕'"></button>
+                    </div>
+                </section>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+                    <template x-for="cp in visibleCoupons" :key="cp.id">
+                        <div class="card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+                            <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
+                                <span class="text-zinc-400 truncate" x-text="cp.date + ' · #' + cp.id + ' · ' + categoryLabel(cp.category) + ' · ' + (cp.bookmaker || 'Superbet')"></span>
+                                <span class="px-2.5 py-0.5 rounded-md font-bold tabular shrink-0"
+                                      :class="(currentModel === 'custom' && cpStake(cp) <= 0) ? 'bg-amber-500/15 text-amber-300' : (cp.status === 'WON' ? 'bg-emerald-500/15 text-emerald-300' : (cp.status === 'LOST' ? 'bg-rose-500/15 text-rose-300' : 'bg-zinc-800 text-zinc-300'))"
+                                      x-text="(currentModel === 'custom' && cpStake(cp) <= 0) ? 'POMINIĘTY (0j)' : (cp.status === 'VOID' ? 'VOID' : (cp.status === 'PENDING' ? 'W GRZE' : fmtSigned(cpProfit(cp), 2) + ' j'))"></span>
+                            </div>
+                            <div class="divide-y divide-white/[0.06]">
+                                <template x-for="(b, bi) in (cp.bets || [])" :key="bi">
+                                    <div class="py-1.5 first:pt-0 last:pb-0">
+                                        <div class="text-[13px] font-semibold text-white leading-snug" x-text="b.selection"></div>
+                                        <div class="text-xs text-zinc-400 mt-0.5 leading-snug" x-text="b.match + ' · ' + b.market"></div>
+                                        <div x-show="b.result_details" class="text-[11px] font-mono text-zinc-500 mt-0.5" x-text="b.result_details"></div>
+                                    </div>
+                                </template>
+                            </div>
+                            <div class="flex items-center justify-between pt-2.5 border-t border-white/[0.07] font-mono text-xs">
+                                <span class="text-zinc-300 tabular"><span class="text-amber-300 font-semibold" x-text="'@' + fmtNum(cp.total_odds, 2)"></span> · Stawka <span class="text-white" x-text="fmtNum(cpStake(cp), 2) + 'j'"></span></span>
+                                <div class="flex items-center gap-3.5">
+                                    <button x-show="cp.image_name" @click="openModal(cp.image_name)" class="text-zinc-200 hover:text-white underline font-medium cursor-pointer">Screen</button>
+                                    <a x-show="cp.tweet_url" :href="cp.tweet_url" target="_blank" rel="noopener" class="text-zinc-400 hover:text-white">Post X ↗</a>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <div x-show="filteredCoupons.length > pageLimit" class="text-center pt-1">
+                    <button @click="pageLimit += 60" class="px-5 py-2.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.13] border border-white/[0.14] text-xs font-mono text-white transition cursor-pointer">
+                        Załaduj kolejne (<span x-text="Math.min(60, filteredCoupons.length - pageLimit)"></span> z <span x-text="filteredCoupons.length - pageLimit"></span>)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/[0.08] bg-zinc-950/60 py-5 mt-auto">
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono text-zinc-300">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span class="inline-flex items-center gap-1.5 text-emerald-300 font-semibold">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    <span x-text="'Ostatni update: ' + (catalog.updated_at || '-')"></span>
+                </span>
+                <span class="text-zinc-600">·</span>
+                <span x-text="'Okres: ' + (catalog.period_label || '-')"></span>
+                <span class="text-zinc-600">·</span>
+                <span class="text-zinc-400">Tipster Audit Kit</span>
+            </div>
+            <button @click="view === 'detail' ? (showMethodology = true) : (showHubInfo = true)" class="text-zinc-400 hover:text-white underline self-start sm:self-auto cursor-pointer">
+                Metodologia i zgodność danych
+            </button>
+        </div>
+    </footer>
+
+    <!-- Mobile Model Sheet -->
+    <div x-show="settingsSheetOpen" x-cloak @click.self="settingsSheetOpen = false" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center lg:hidden">
+        <div class="w-full max-w-lg rounded-t-2xl bg-[#111115] border-t border-white/[0.12] p-5 pb-8 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Wybierz model stawkowania</h3>
+                <button @click="settingsSheetOpen = false" class="text-zinc-400 text-sm cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-2">
+                <template x-for="m in stakingModels" :key="m.key">
+                    <button @click="setModel(m.key); settingsSheetOpen = false" :class="currentModel === m.key ? 'bg-white/[0.1] border-white/60' : 'bg-zinc-950 border-white/[0.08]'" class="w-full rounded-xl border p-3.5 text-left flex items-center justify-between gap-3 cursor-pointer">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-white" x-text="m.name"></div>
+                            <div class="text-[11px] font-mono text-zinc-400 mt-0.5" x-text="m.short_rule"></div>
+                        </div>
+                        <div class="text-right font-mono tabular shrink-0">
+                            <div class="text-xs font-bold" :class="modelSummary(m.key).total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(modelSummary(m.key).total_profit, 2) + ' j'"></div>
+                            <div class="text-[10px] text-zinc-500" x-text="fmtSigned(modelSummary(m.key).yield_val, 2) + '%'"></div>
+                        </div>
+                    </button>
+                </template>
+                <button @click="selectCustomModel(true); settingsSheetOpen = false" :class="currentModel === 'custom' ? 'bg-sky-500/20 border-sky-400/75' : 'bg-sky-500/[0.07] border-sky-400/35'" class="w-full rounded-xl border p-3.5 text-left flex items-center justify-between gap-3 cursor-pointer">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-sky-100">⚙ Własny model (na żywo)</div>
+                        <div class="text-[11px] font-mono text-sky-200/75 truncate mt-0.5" x-text="customModelFormula()"></div>
+                    </div>
+                    <div class="text-right font-mono tabular shrink-0">
+                        <div class="text-xs font-bold" :class="modelSummary('custom').total_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'" x-text="fmtSigned(modelSummary('custom').total_profit, 2) + ' j'"></div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slip Lightbox Modal -->
+    <div x-show="showImageModal" x-cloak @click.self="showImageModal = false"
+         @keydown.escape.window="showImageModal = false; showMethodology = false; showHubInfo = false; settingsSheetOpen = false"
+         class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="relative max-w-3xl max-h-[90vh] card rounded-2xl p-2">
+            <button @click="showImageModal = false" class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-white text-zinc-950 font-bold text-sm cursor-pointer">✕</button>
+            <img :src="modalImage" @error="handleImgError($event, modalRawName)" class="max-w-full max-h-[84vh] object-contain rounded-xl">
+        </div>
+    </div>
+
+    <!-- Hub Info Modal -->
+    <div x-show="showHubInfo" x-cloak @click.self="showHubInfo = false" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="card rounded-2xl max-w-xl w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider">Metodologia katalogu</h3>
+                <button @click="showHubInfo = false" class="text-zinc-400 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <div class="text-xs text-zinc-300 space-y-2.5 leading-relaxed">
+                <p><strong class="text-white">Jednolite zasady:</strong> Każdy profil w katalogu jest rozliczany za pomocą identycznego silnika 5 modeli stawkowania oraz interaktywnego edytora własnych progów kursowych.</p>
+                <p><strong class="text-white">Realny polski podatek (12% / 6% / 0%):</strong> Standardowi polscy bukmacherzy = 12% (0,88), Betclic SOLO = 6% (0,94) lub 0% w promocjach / na AKO — plus globalny przełącznik symulacji 0% podatku.</p>
+                <p><strong class="text-white">Otwarta weryfikacja:</strong> Każdy profil udostępnia pełne archiwum typów, dowody rozliczeń oraz eksport całej bazy do pliku CSV.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail Methodology Modal -->
+    <div x-show="showMethodology" x-cloak @click.self="showMethodology = false" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="card rounded-2xl max-w-xl w-full p-6 space-y-5 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider" x-text="'Metodologia i zgodność: ' + (activeTipster ? activeTipster.handle : '')"></h3>
+                <button @click="showMethodology = false" class="text-zinc-400 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 font-mono tabular">
+                <div class="rounded-xl bg-zinc-950/90 border border-emerald-400/25 p-3">
+                    <div class="text-[10px] uppercase text-zinc-400">Ostatnia aktualizacja</div>
+                    <div class="text-xs sm:text-sm font-bold text-emerald-300 mt-1" x-text="auditMeta.updated_at || '-'"></div>
+                    <div class="text-[10px] text-zinc-400 mt-0.5" x-text="'Zakres: ' + shortRangeLabel"></div>
+                </div>
+                <div class="rounded-xl bg-zinc-950/90 border border-white/[0.08] p-3">
+                    <div class="text-[10px] uppercase text-zinc-400">Zamknięte kupony</div>
+                    <div class="text-xs sm:text-sm font-bold text-white mt-1" x-text="fmtNum(auditMeta.settled_pct, 2) + '% (' + fmtInt((auditMeta.settled_coupons || 0) + (auditMeta.void_coupons || 0)) + '/' + fmtInt(auditMeta.total_coupons) + ')'"></div>
+                    <div class="text-[10px] text-zinc-400 mt-0.5" x-text="(auditMeta.pending_coupons || 0) + ' w grze (pending)'"></div>
+                </div>
+                <div class="rounded-xl bg-zinc-950/90 border border-white/[0.08] p-3">
+                    <div class="text-[10px] uppercase text-zinc-400">Dowody (screeny)</div>
+                    <div class="text-xs sm:text-sm font-bold text-white mt-1" x-text="fmtInt(auditMeta.with_screenshots) + ' screenów'"></div>
+                    <div class="text-[10px] text-zinc-400 mt-0.5" x-text="fmtInt(auditMeta.with_source_url) + ' z linkiem do źródła'"></div>
+                </div>
+                <div class="rounded-xl bg-zinc-950/90 border border-white/[0.08] p-3">
+                    <div class="text-[10px] uppercase text-zinc-400">Eksport danych</div>
+                    <div class="text-xs sm:text-sm font-bold text-white mt-1">100% otwarta baza</div>
+                    <div class="text-[10px] text-zinc-400 mt-0.5">Weryfikacja w arkuszu CSV</div>
+                </div>
+            </div>
+            <div class="text-xs text-zinc-300 space-y-2.5 leading-relaxed">
+                <p><strong class="text-white">1. Kompletność:</strong> <span x-text="activeTipster ? activeTipster.completeness_note : ''"></span></p>
+                <p><strong class="text-white">2. Weryfikacja wyników:</strong> <span x-text="activeTipster ? activeTipster.verification_note : ''"></span></p>
+                <p><strong class="text-white">3. Podatek:</strong> <span x-text="activeTipster ? activeTipster.tax_note : ''"></span></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function auditApp() {
+            let chartInst = null;
+            const tipsterCache = {};
+            const MONTHS_PL = { '01': 'Styczeń', '02': 'Luty', '03': 'Marzec', '04': 'Kwiecień', '05': 'Maj', '06': 'Czerwiec', '07': 'Lipiec', '08': 'Sierpień', '09': 'Wrzesień', '10': 'Październik', '11': 'Listopad', '12': 'Grudzień' };
+            const SPORT_META = {
+                'PILKA NOZNA': { short: 'Piłka', full: 'Piłka nożna' },
+                'HOKEJ': { short: 'Hokej', full: 'Hokej' },
+                'KOSZYKOWKA': { short: 'Kosz', full: 'Koszykówka' },
+                'TENIS': { short: 'Tenis', full: 'Tenis' },
+                'INNE': { short: 'Inne', full: 'Pozostałe sporty' }
+            };
+            const ODDS_BUCKETS = [
+                { key: 'lt2', label: '< 2,00', min: 0, max: 2 },
+                { key: '2_3', label: '2,00 – 2,99', min: 2, max: 3 },
+                { key: '3_5', label: '3,00 – 4,99', min: 3, max: 5 },
+                { key: '5_10', label: '5,00 – 9,99', min: 5, max: 10 },
+                { key: '10_15', label: '10,00 – 14,99', min: 10, max: 15 },
+                { key: '15_30', label: '15,00 – 29,99', min: 15, max: 30 },
+                { key: '30p', label: '30,00+', min: 30, max: 99999 }
+            ];
+            const MARKET_LABELS = {
+                goalscorers: 'Strzelcy goli (1+/2+/3+)',
+                player_stats: 'Statystyki graczy (pkt / odbiory / strzały)',
+                goals_totals: 'Overy / linie bramkowe',
+                ako: 'AKO / Dubel / Trebel',
+                betbuilder: 'BetBuilder / Kombinacje',
+                cards: 'Kartki (żółte i czerwone)',
+                other: 'Pozostałe rynki'
+            };
+
+            return {
+                hubLoading: true,
+                detailLoading: false,
+                view: 'home',
+                catalog: { tipsters: [], staking_models: [], mode: 'catalog', is_demo: false },
+                hubModel: 'variant_b',
+                activeTipsterId: null,
+                showHubInfo: false,
+
+                rawStats: {},
+                allCoupons: [],
+                section: 'overview',
+                currentModel: 'variant_b',
+                globalSport: 'ALL',
+                taxMode: 'real',
+                unitPLN: 100,
+                simStartDate: 'ALL',
+                currentMonth: 'ALL',
+                chartTab: 'equity',
+                showRules: true,
+                showCustomEditor: true,
+                customTiers: [
+                    { maxOdds: 3.0, stake: 1.0 }, { maxOdds: 6.0, stake: 0.5 },
+                    { maxOdds: 15.0, stake: 0.25 }, { maxOdds: null, stake: 0.1 }
+                ],
+                _customTierStats: [],
+                settingsSheetOpen: false,
+                showMethodology: false,
+                showImageModal: false,
+                modalImage: '',
+                modalRawName: '',
+                toastMsg: '',
+
+                calMonthFilter: 'ALL',
+                selectedCalDate: '',
+                calDayLimit: 12,
+
+                archiveDate: 'ALL',
+                currentStatus: 'ALL',
+                currentMarket: 'ALL',
+                currentOddsBucket: 'ALL',
+                currentBookmaker: 'ALL',
+                currentSource: 'ALL',
+                searchQuery: '',
+                sortBy: 'newest',
+                showMoreFilters: false,
+                pageLimit: 50,
+
+                _sportCoupons: [],
+                _scopedStats: {},
+                _dailyHistory: [],
+                _dailyReversed: [],
+                _bestDay: null,
+                _worstDay: null,
+                _greenDays: 0,
+                _redDays: 0,
+                _risk: {},
+                _months: [],
+                _odds: [],
+                _markets: [],
+                _bookmakers: [],
+                _sources: [],
+                _modelSummaries: {},
+                _simStats: {},
+                _selectedDayCoupons: [],
+                _selectedDayMetrics: { total: 0, won: 0, lost: 0, total_profit: 0, yield_val: 0 },
+
+                async init() {
+                    this.loadSavedCustomTiers();
+                    try {
+                        const res = await fetch('./data/tipsters.json', { cache: 'no-cache' });
+                        this.catalog = await res.json();
+                    } catch (e) { console.error(e); }
+                    this.hubLoading = false;
+
+                    window.addEventListener('hashchange', () => this.handleRoute());
+                    this.handleRoute();
+                },
+
+                get isCatalogMode() { return this.catalogTipsters.length > 1; },
+                get catalogTipsters() { return this.catalog.tipsters || []; },
+                get catalogModels() { return this.catalog.staking_models || []; },
+                get totalCatalogCoupons() { return this.catalogTipsters.reduce((acc, t) => acc + (t.audit_meta?.total_coupons || 0), 0); },
+                get activeTipster() { return this.catalogTipsters.find(t => t.id === this.activeTipsterId) || null; },
+                get activeSports() { return (this.activeTipster && this.activeTipster.sports) ? this.activeTipster.sports : []; },
+                get hasMultipleSports() { return this.activeSports.length > 1; },
+                get hubModelMeta() { return this.catalogModels.find(m => m.key === this.hubModel) || this.catalogModels[0] || {}; },
+
+                handleRoute() {
+                    if (this.catalogTipsters.length === 1) {
+                        this.openTipster(this.catalogTipsters[0].id, false);
+                        return;
+                    }
+                    const hash = (window.location.hash || '#/').replace(/^#\/?/, '').split('?')[0].trim();
+                    const found = this.catalogTipsters.find(t => t.id === hash);
+                    if (found) {
+                        if (this.activeTipsterId !== found.id || this.view !== 'detail') this.openTipster(found.id, false);
+                    } else {
+                        this.goHome(false);
+                    }
+                },
+
+                goHome(updateHash = true) {
+                    if (!this.isCatalogMode) return;
+                    if (chartInst) { chartInst.destroy(); chartInst = null; }
+                    this.view = 'home';
+                    this.showMethodology = false;
+                    this.settingsSheetOpen = false;
+                    document.title = 'Audyt Typerów · Katalog';
+                    if (updateHash && window.location.hash !== '#/' && window.location.hash !== '') window.location.hash = '#/';
+                    window.scrollTo({ top: 0, behavior: 'instant' });
+                },
+
+                async openTipster(id, updateHash = true) {
+                    const meta = this.catalogTipsters.find(t => t.id === id);
+                    if (!meta) return;
+                    if (chartInst) { chartInst.destroy(); chartInst = null; }
+
+                    this.activeTipsterId = id;
+                    this.view = 'detail';
+                    this.section = 'overview';
+                    this.globalSport = 'ALL';
+                    this.currentMonth = 'ALL';
+                    this.simStartDate = 'ALL';
+                    this.calMonthFilter = 'ALL';
+                    this.selectedCalDate = '';
+                    this.chartTab = 'equity';
+                    this.resetArchiveFilters();
+                    if (this.currentModel !== 'custom') this.currentModel = this.hubModel;
+                    document.title = `Audyt ${meta.handle}`;
+
+                    if (updateHash && this.isCatalogMode && window.location.hash !== '#/' + id) {
+                        window.location.hash = '#/' + id;
+                    }
+                    window.scrollTo({ top: 0, behavior: 'instant' });
+
+                    if (tipsterCache[id]) {
+                        this.rawStats = tipsterCache[id].stats;
+                        this.allCoupons = tipsterCache[id].coupons;
+                        this.detailLoading = false;
+                        this.recomputeScope();
+                        this.scheduleChartRender();
+                        return;
+                    }
+
+                    this.detailLoading = true;
+                    try {
+                        const [sRes, cRes] = await Promise.all([
+                            fetch(`./data/${id}/stats.json`, { cache: 'no-cache' }),
+                            fetch(`./data/${id}/coupons.json`, { cache: 'no-cache' })
+                        ]);
+                        const stats = await sRes.json();
+                        const coupons = await cRes.json();
+                        tipsterCache[id] = { stats, coupons };
+                        if (this.activeTipsterId !== id) return;
+                        this.rawStats = stats;
+                        this.allCoupons = coupons;
+                        this.detailLoading = false;
+                        this.recomputeScope();
+                        this.scheduleChartRender();
+                    } catch (e) { console.error(e); this.detailLoading = false; }
+                },
+
+                hubTipsterModel(t, modelKey = null) {
+                    const mk = modelKey || this.hubModel;
+                    const dict = this.taxMode === 'zero' ? (t.models_zero_tax || t.models) : t.models;
+                    return (dict && dict[mk]) ? dict[mk] : { total: 0, won: 0, lost: 0, void: 0, win_rate: 0, total_stake: 0, total_profit: 0, yield_val: 0, avg_win_odds: 0, avg_per_day: 0, months_plus: 0, months_total: 1, green_days: 0, red_days: 0, max_drawdown: 0, max_loss_streak: 0, sparkline: [] };
+                },
+                hubTipsterPlusModels(t) {
+                    const dict = this.taxMode === 'zero' ? (t.models_zero_tax || t.models) : t.models;
+                    if (!dict) return 0;
+                    return this.catalogModels.filter(m => dict[m.key] && dict[m.key].total_profit > 0).length;
+                },
+                renderSparklineSvg(points, uid) {
+                    if (!points || points.length < 2) return '';
+                    const W = 360, H = 84, padX = 6, padY = 8;
+                    const minV = Math.min(0, ...points), maxV = Math.max(0, ...points);
+                    const span = Math.max(maxV - minV, 1);
+                    const sx = i => padX + (i / (points.length - 1)) * (W - padX * 2);
+                    const sy = v => H - padY - ((v - minV) / span) * (H - padY * 2);
+                    const y0 = sy(0), last = points[points.length - 1], isPos = last >= 0;
+                    const stroke = isPos ? '#10b981' : '#f43f5e';
+                    const fillTop = isPos ? 'rgba(16,185,129,0.28)' : 'rgba(244,63,94,0.24)';
+                    const coords = points.map((v, i) => `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`);
+                    const linePath = 'M ' + coords.join(' L ');
+                    const areaPath = `${linePath} L ${sx(points.length - 1).toFixed(1)},${y0.toFixed(1)} L ${sx(0).toFixed(1)},${y0.toFixed(1)} Z`;
+                    const gid = `sg_${uid}_${isPos ? 'p' : 'n'}`;
+                    return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-full overflow-visible" preserveAspectRatio="none"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${fillTop}"/><stop offset="100%" stop-color="rgba(0,0,0,0)"/></linearGradient></defs><line x1="${padX}" y1="${y0.toFixed(1)}" x2="${W - padX}" y2="${y0.toFixed(1)}" stroke="rgba(255,255,255,0.22)" stroke-dasharray="4 4" stroke-width="1"/><path d="${areaPath}" fill="url(#${gid})"/><path d="${linePath}" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${sx(points.length - 1).toFixed(1)}" cy="${sy(last).toFixed(1)}" r="3.6" fill="#ffffff" stroke="${stroke}" stroke-width="2.2"/></svg>`;
+                },
+
+                loadSavedCustomTiers() {
+                    try {
+                        const arr = JSON.parse(localStorage.getItem('tak_custom_tiers_v1') || 'null');
+                        if (Array.isArray(arr) && arr.length >= 1 && arr.length <= 8) {
+                            this.customTiers = arr.map((t, i) => ({ maxOdds: i === arr.length - 1 ? null : (Number(t.maxOdds) > 1 ? Number(t.maxOdds) : 3.0), stake: Math.max(0, Number(t.stake) || 0) }));
+                        }
+                    } catch {}
+                },
+                saveCustomTiers() { try { localStorage.setItem('tak_custom_tiers_v1', JSON.stringify(this.customTiers)); } catch {} },
+
+                recomputeSelectedDay() {
+                    if (!this.selectedCalDate) { this._selectedDayCoupons = []; this._selectedDayMetrics = { total: 0, won: 0, lost: 0, total_profit: 0, yield_val: 0 }; return; }
+                    const list = this._sportCoupons.filter(c => c.date === this.selectedCalDate);
+                    this._selectedDayCoupons = list;
+                    this._selectedDayMetrics = this.computeMetrics(list);
+                },
+                recomputeSim() {
+                    if (this.simStartDate === 'ALL' && this.globalSport === 'ALL' && this.currentModel !== 'custom') this._simStats = this.allStats;
+                    else if (this.simStartDate === 'ALL') this._simStats = this.computeMetrics(this._sportCoupons);
+                    else this._simStats = this.computeMetrics(this._sportCoupons.filter(c => (c.date || '') >= this.simStartDate));
+                },
+                recomputeScope() {
+                    if (!this.allCoupons.length) return;
+                    const dict = this.getModelDict(this.taxMode);
+                    const full = (dict && dict[this.currentModel]) ? dict[this.currentModel] : this.rawStats;
+                    const isAllSport = this.globalSport === 'ALL', isCustom = this.currentModel === 'custom';
+                    const sportList = isAllSport ? this.allCoupons : this.allCoupons.filter(c => c.category === this.globalSport);
+                    this._sportCoupons = sportList;
+                    const scopedList = this.currentMonth === 'ALL' ? sportList : sportList.filter(c => (c.date || '').startsWith(this.currentMonth));
+
+                    if (isAllSport && !isCustom) {
+                        this._dailyHistory = full.daily_history || [];
+                        this._risk = full.risk || {};
+                        this._months = full.by_month || [];
+                        this._odds = full.by_odds || [];
+                        this._markets = full.by_market || [];
+                        this._bookmakers = full.by_bookmaker || [];
+                        this._sources = full.by_source || [];
+                        this._scopedStats = this.currentMonth === 'ALL' ? full : this.computeMetrics(scopedList);
+                    } else {
+                        const byDate = new Map(), byMonth = new Map(), byMkt = new Map(), byBm = new Map();
+                        const byOdds = ODDS_BUCKETS.map(ob => ({ ...ob, list: [] }));
+                        const srcDefs = this.rawStats.source_defs || [];
+                        const bySrc = new Map(srcDefs.map(sd => [sd.key, []]));
+                        for (const c of sportList) {
+                            const d = c.date || 'Brak';
+                            if (!byDate.has(d)) byDate.set(d, []); byDate.get(d).push(c);
+                            const ym = d.slice(0, 7);
+                            if (!byMonth.has(ym)) byMonth.set(ym, []); byMonth.get(ym).push(c);
+                            const o = Number(c.total_odds || 0);
+                            for (const ob of byOdds) { if (o >= ob.min && o < ob.max) { ob.list.push(c); break; } }
+                            const mk = c.market_group || 'other';
+                            if (!byMkt.has(mk)) byMkt.set(mk, []); byMkt.get(mk).push(c);
+                            const bm = c.bookmaker || 'Superbet';
+                            if (!byBm.has(bm)) byBm.set(bm, []); byBm.get(bm).push(c);
+                            if (bySrc.has(c.source_key)) bySrc.get(c.source_key).push(c);
+                        }
+                        const hist = [];
+                        let cum = 0, maxR = 0, curR = 0, red = 0, peak = -1e9, dd = 0;
+                        for (const d of [...byDate.keys()].sort()) {
+                            const m = this.computeMetrics(byDate.get(d));
+                            cum = Math.round((cum + m.total_profit) * 1000) / 1000;
+                            if (m.total_profit < 0) { red++; curR++; if (curR > maxR) maxR = curR; } else if (m.total_profit > 0) curR = 0;
+                            if (cum > peak) peak = cum;
+                            if (cum - peak < dd) dd = cum - peak;
+                            hist.push({ date: d, total: m.total, won: m.won, lost: m.lost, profit: m.total_profit, yield_val: m.yield_val, cum_profit: cum });
+                        }
+                        let maxL = 0, curL = 0;
+                        for (let i = sportList.length - 1; i >= 0; i--) {
+                            const c = sportList[i];
+                            if (isCustom && this.cpStake(c, 'custom') <= 0) continue;
+                            if (c.status === 'LOST') { curL++; if (curL > maxL) maxL = curL; } else if (c.status === 'WON') curL = 0;
+                        }
+                        this._dailyHistory = hist;
+                        this._risk = { max_loss_streak: maxL, max_red_days: maxR, max_drawdown: Math.round(dd * 100) / 100, red_days_pct: hist.length ? (red / hist.length * 100) : 0 };
+                        this._months = [...byMonth.keys()].sort().map(ym => ({ month: ym, ...this.computeMetrics(byMonth.get(ym)) }));
+                        this._odds = byOdds.map(ob => ({ key: ob.key, label: ob.label, ...this.computeMetrics(ob.list) }));
+                        this._markets = Object.entries(MARKET_LABELS).map(([key, label]) => ({ key, label, ...this.computeMetrics(byMkt.get(key) || []) })).filter(x => x.total > 0).sort((a, b) => b.total - a.total);
+                        this._bookmakers = [...byBm.entries()].map(([name, list]) => ({ name, ...this.computeMetrics(list) })).sort((a, b) => b.total - a.total);
+                        this._sources = srcDefs.map(sd => ({ key: sd.key, label: sd.label, ...this.computeMetrics(bySrc.get(sd.key) || []) }));
+                        this._scopedStats = this.computeMetrics(scopedList);
+                    }
+
+                    const h = this._dailyHistory;
+                    this._dailyReversed = [...h].reverse();
+                    let best = null, worst = null, gCnt = 0, rCnt = 0;
+                    for (const d of h) {
+                        if (d.profit > 0) gCnt++; else if (d.profit < 0) rCnt++;
+                        if (!best || d.profit > best.profit) best = d;
+                        if (!worst || d.profit < worst.profit) worst = d;
+                    }
+                    this._bestDay = best; this._worstDay = worst; this._greenDays = gCnt; this._redDays = rCnt;
+
+                    const summaries = {};
+                    for (const m of (this.rawStats.staking_models || [])) {
+                        summaries[m.key] = (isAllSport && this.currentMonth === 'ALL' && dict && dict[m.key]) ? dict[m.key] : this.computeMetrics(scopedList, m.key, this.taxMode);
+                    }
+                    summaries['custom'] = this.computeMetrics(scopedList, 'custom', this.taxMode);
+                    this._modelSummaries = summaries;
+
+                    const tStats = this.customTiers.map(() => ({ total: 0, profit: 0 }));
+                    for (const c of scopedList) {
+                        const tidx = this.customTierIndex(Number(c.total_odds || 1));
+                        if (tStats[tidx]) {
+                            tStats[tidx].total++;
+                            if (c.status === 'WON' || c.status === 'LOST') tStats[tidx].profit += this.cpProfit(c, 'custom', this.taxMode);
+                        }
+                    }
+                    this._customTierStats = tStats;
+
+                    this.recomputeSim();
+                    if (h.length && !h.some(d => d.date === this.selectedCalDate)) this.selectedCalDate = h[h.length - 1].date;
+                    this.recomputeSelectedDay();
+                },
+
+                setSection(sec) { this.section = sec; window.scrollTo({ top: 0, behavior: 'instant' }); if (sec === 'overview') this.scheduleChartRender(); },
+                shortModelLabel(k) { return { variant_b: 'Wariant B', flat: 'Płasko 1j', odds_3: 'Kursy 3p', odds_4: 'Kursy 4p', variant_b_high: 'Hybryda', custom: '⚙ Własny' }[k] || k; },
+                get safeUnitPLN() { const n = Number(this.unitPLN); return (!isFinite(n) || n <= 0) ? 100 : n; },
+                get auditMeta() { return this.rawStats.audit_meta || {}; },
+                get stakingModels() { return this.rawStats.staking_models || this.catalogModels; },
+                get activeModelMeta() {
+                    if (this.currentModel === 'custom') return { key: 'custom', name: 'Własny model progów kursowych', short: 'Własny', short_rule: this.customModelFormula(), rules: [] };
+                    return this.stakingModels.find(m => m.key === this.currentModel) || this.stakingModels[0] || {};
+                },
+                getModelDict(tm = this.taxMode) { return tm === 'zero' ? (this.rawStats.models_zero_tax || this.rawStats.models) : this.rawStats.models; },
+                get allStats() { if (this.currentModel === 'custom') return this._scopedStats; const d = this.getModelDict(this.taxMode); return (d && d[this.currentModel]) ? d[this.currentModel] : this.rawStats; },
+                get shortRangeLabel() {
+                    if (!this.rawStats.min_date || !this.rawStats.max_date) return '';
+                    return this.formatShortDate(this.rawStats.min_date) + ' – ' + this.formatShortDate(this.rawStats.max_date) + '.' + this.rawStats.max_date.slice(0, 4);
+                },
+
+                selectCustomModel(scrollTop = false) {
+                    this.showCustomEditor = true;
+                    if (this.currentModel !== 'custom') { this.currentModel = 'custom'; this.recomputeScope(); if (this.section === 'overview') this.scheduleChartRender(); }
+                    if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+                },
+                customTierIndex(odds) { const last = this.customTiers.length - 1; for (let i = 0; i < last; i++) { const mo = Number(this.customTiers[i].maxOdds); if (isFinite(mo) && odds < mo) return i; } return last; },
+                customTierStat(idx) { return this._customTierStats[idx] || { total: 0, profit: 0 }; },
+                customModelFormula() {
+                    const f = v => { const n = Number(v); return isFinite(n) ? String(Math.round(n * 100) / 100).replace('.', ',') : '0'; };
+                    return this.customTiers.map((t, i) => {
+                        const st = f(t.stake) + 'j';
+                        if (this.customTiers.length === 1) return 'Wszystkie: ' + st;
+                        if (i === 0) return '<' + f(t.maxOdds) + ': ' + st;
+                        if (i === this.customTiers.length - 1) return f(this.customTiers[i - 1].maxOdds) + '+: ' + st;
+                        return f(this.customTiers[i - 1].maxOdds) + '–' + f(t.maxOdds) + ': ' + st;
+                    }).join(' · ');
+                },
+                onCustomChange() { this.saveCustomTiers(); this.recomputeScope(); if (this.section === 'overview') this.scheduleChartRender(false); },
+                normalizeCustomTiers() {
+                    const lastIdx = this.customTiers.length - 1;
+                    for (let i = 0; i < this.customTiers.length; i++) {
+                        const st = Number(this.customTiers[i].stake);
+                        this.customTiers[i].stake = (isFinite(st) && st >= 0) ? Math.round(st * 1000) / 1000 : 0;
+                        if (i < lastIdx) {
+                            let mo = Number(this.customTiers[i].maxOdds);
+                            if (!isFinite(mo) || mo < 1.05) mo = 1.5;
+                            if (i > 0 && mo <= Number(this.customTiers[i - 1].maxOdds)) mo = Math.round((Number(this.customTiers[i - 1].maxOdds) + 0.5) * 100) / 100;
+                            this.customTiers[i].maxOdds = Math.round(mo * 100) / 100;
+                        } else this.customTiers[i].maxOdds = null;
+                    }
+                    this.onCustomChange();
+                },
+                addCustomTier() {
+                    if (this.customTiers.length >= 8) return;
+                    const len = this.customTiers.length;
+                    const prevMax = len >= 2 ? Number(this.customTiers[len - 2].maxOdds || 2) : 2.0;
+                    const newCut = Math.round((prevMax < 5 ? prevMax + 2 : (prevMax < 15 ? prevMax + 5 : prevMax + 15)) * 10) / 10;
+                    const lastStake = Number(this.customTiers[len - 1].stake || 0.1);
+                    this.customTiers[len - 1].maxOdds = newCut;
+                    this.customTiers.push({ maxOdds: null, stake: Math.max(0, Math.round(lastStake * 50) / 100) });
+                    this.onCustomChange();
+                },
+                removeCustomTier(idx) { if (this.customTiers.length <= 1) return; this.customTiers.splice(idx, 1); this.customTiers[this.customTiers.length - 1].maxOdds = null; this.normalizeCustomTiers(); },
+                applyCustomPreset(key) {
+                    const p = {
+                        balanced: [{ maxOdds: 3.0, stake: 1.0 }, { maxOdds: 6.0, stake: 0.5 }, { maxOdds: 15.0, stake: 0.25 }, { maxOdds: null, stake: 0.1 }],
+                        stepped: [{ maxOdds: 3.0, stake: 1.0 }, { maxOdds: 5.5, stake: 0.4 }, { maxOdds: 10.0, stake: 0.2 }, { maxOdds: null, stake: 0.1 }],
+                        no10: [{ maxOdds: 3.0, stake: 1.0 }, { maxOdds: 6.0, stake: 0.5 }, { maxOdds: 10.0, stake: 0.25 }, { maxOdds: null, stake: 0 }],
+                        no5: [{ maxOdds: 2.5, stake: 1.0 }, { maxOdds: 5.0, stake: 0.5 }, { maxOdds: null, stake: 0 }],
+                        onlylow: [{ maxOdds: 3.0, stake: 1.0 }, { maxOdds: null, stake: 0 }]
+                    };
+                    this.customTiers = (p[key] || p.balanced).map(x => ({ ...x }));
+                    this.onCustomChange();
+                },
+
+                shortSportLabel(sp) { return sp === 'ALL' ? 'Wszystko' : ((SPORT_META[sp] && SPORT_META[sp].short) || sp); },
+                categoryLabel(cat, full = false) { const m = SPORT_META[cat]; return m ? (full ? m.full : m.short) : cat; },
+                sportStat(sp) {
+                    if (this.currentModel === 'custom') return this.computeMetrics(this.allCoupons.filter(c => c.category === sp));
+                    return (this.allStats.by_sport && this.allStats.by_sport[sp]) ? this.allStats.by_sport[sp] : { total: 0, win_rate: 0, total_profit: 0, yield_val: 0 };
+                },
+                get activeContextTitle() {
+                    const sp = this.globalSport === 'ALL' ? 'PEŁNY AUDYT' : this.categoryLabel(this.globalSport, true).toUpperCase();
+                    return sp + ' · ' + (this.currentMonth !== 'ALL' ? this.formatMonthName(this.currentMonth).toUpperCase() : this.shortRangeLabel);
+                },
+                get scopedStats() { return this._scopedStats; },
+                get activeDailyHistory() { return this._dailyHistory; },
+                get scopedRisk() { return this._risk; },
+                get scopedMonths() { return this._months; },
+                get scopedOdds() { return this._odds; },
+                get scopedMarkets() { return this._markets; },
+                get scopedBookmakers() { return this._bookmakers; },
+                get scopedSources() { return this._sources; },
+                get simStats() { return this._simStats; },
+
+                modelSummary(key) { return this._modelSummaries[key] || this._scopedStats; },
+                get modelsPlusCount() { return (this.rawStats.staking_models || []).filter(m => this._modelSummaries[m.key] && this._modelSummaries[m.key].total_profit > 0).length; },
+                setModel(k) { if (this.currentModel === k) return; this.currentModel = k; if (k !== 'custom') this.hubModel = k; this.recomputeScope(); if (this.section === 'overview') this.scheduleChartRender(); },
+                setTaxMode(tm) { if (this.taxMode === tm) return; this.taxMode = tm; if (this.view === 'detail') { this.recomputeScope(); if (this.section === 'overview') this.scheduleChartRender(); } },
+                setGlobalSport(sp) { if (this.globalSport === sp) return; this.globalSport = sp; this.recomputeScope(); if (this.section === 'overview') this.scheduleChartRender(); },
+                resetGlobalContext() { this.globalSport = 'ALL'; this.taxMode = 'real'; this.currentMonth = 'ALL'; this.recomputeScope(); if (this.section === 'overview') this.scheduleChartRender(); },
+                cycleSport() { const ord = ['ALL', ...this.activeSports]; this.setGlobalSport(ord[(ord.indexOf(this.globalSport) + 1) % ord.length]); },
+                toggleMonth(ym) { this.currentMonth = (this.currentMonth === ym) ? 'ALL' : ym; this.recomputeScope(); },
+                setSimStart(d) { this.simStartDate = d; this.recomputeSim(); },
+                setChartTab(t) { this.chartTab = t; this.scheduleChartRender(); },
+
+                get simPresets() {
+                    const out = [{ label: 'Cały okres', short: 'Cały', date: 'ALL' }];
+                    const ms = this.scopedMonths || [];
+                    for (const m of ms.slice(-3)) {
+                        const d = m.month + '-01';
+                        out.push({ label: 'Od 01.' + m.month.slice(5, 7), short: '01.' + m.month.slice(5, 7), date: d });
+                    }
+                    if (this.rawStats.max_date && this.rawStats.max_date.length === 10) {
+                        const dt = new Date(this.rawStats.max_date + 'T00:00:00Z');
+                        dt.setUTCDate(dt.getUTCDate() - 14);
+                        out.push({ label: 'Ost. 14d', short: '14 dni', date: dt.toISOString().slice(0, 10) });
+                    }
+                    return out.slice(0, 5);
+                },
+                marketLabel(k) { return MARKET_LABELS[k] || k; },
+                oddsLabel(k) { const f = ODDS_BUCKETS.find(x => x.key === k); return f ? f.label : k; },
+                sourceLabel(k) { const sd = (this.rawStats.source_defs || []).find(x => x.key === k); return sd ? sd.label : k; },
+                get simStartLabel() { return this.simStartDate === 'ALL' ? (this.rawStats.min_date || 'początku') : this.simStartDate; },
+
+                get calendarVisibleDates() { return this.calMonthFilter === 'ALL' ? this._dailyReversed : this._dailyReversed.filter(d => d.date.startsWith(this.calMonthFilter)); },
+                get greenDaysCount() { return this._greenDays; },
+                get redDaysCount() { return this._redDays; },
+                get bestDay() { return this._bestDay; },
+                get worstDay() { return this._worstDay; },
+                isBestDay(date) { return !!(this._bestDay && this._bestDay.date === date); },
+                isWorstDay(date) { return !!(this._worstDay && this._worstDay.date === date); },
+                dayTileClass(d) {
+                    if (this.isBestDay(d.date)) return 'cal-max';
+                    if (this.isWorstDay(d.date)) return 'cal-min';
+                    const scale = (this.allCoupons.length < 1000) ? 0.35 : 1.0;
+                    if (d.profit > 25 * scale) return 'cal-g3'; if (d.profit > 10 * scale) return 'cal-g2'; if (d.profit > 0) return 'cal-g1';
+                    if (d.profit < -25 * scale) return 'cal-r3'; if (d.profit < -10 * scale) return 'cal-r2'; if (d.profit < 0) return 'cal-r1';
+                    return 'cal-flat';
+                },
+                selectCalendarDay(date) { this.selectedCalDate = date; this.calDayLimit = 12; this.recomputeSelectedDay(); },
+                get calDayIndex() { return this.calendarVisibleDates.findIndex(d => d.date === this.selectedCalDate); },
+                get canStepOlder() { return this.calDayIndex >= 0 && this.calDayIndex < this.calendarVisibleDates.length - 1; },
+                get canStepNewer() { return this.calDayIndex > 0; },
+                stepCalendarDay(delta) { const n = this.calDayIndex + delta; if (n >= 0 && n < this.calendarVisibleDates.length) { this.selectedCalDate = this.calendarVisibleDates[n].date; this.calDayLimit = 12; this.recomputeSelectedDay(); } },
+                get selectedDayCoupons() { return this._selectedDayCoupons; },
+                get selectedDayMetrics() { return this._selectedDayMetrics; },
+                openDayInArchive(date) { this.resetArchiveFilters(); this.archiveDate = date; this.setSection('archive'); },
+
+                get hasArchiveFilters() { return this.archiveDate !== 'ALL' || this.currentStatus !== 'ALL' || this.currentMarket !== 'ALL' || this.currentOddsBucket !== 'ALL' || this.currentBookmaker !== 'ALL' || this.currentSource !== 'ALL' || (this.searchQuery && this.searchQuery.trim() !== ''); },
+                resetArchiveFilters() { this.archiveDate = 'ALL'; this.currentStatus = 'ALL'; this.currentMarket = 'ALL'; this.currentOddsBucket = 'ALL'; this.currentBookmaker = 'ALL'; this.currentSource = 'ALL'; this.searchQuery = ''; this.pageLimit = 50; },
+                jumpArchive(type, val) { this.resetArchiveFilters(); if (type === 'odds') this.currentOddsBucket = val; else if (type === 'market') this.currentMarket = val; else if (type === 'bm') this.currentBookmaker = val; else if (type === 'src') this.currentSource = val; else if (type === 'player') this.searchQuery = val; this.setSection('archive'); },
+                normText(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/gi, 'l').toLowerCase(); },
+                get filteredCoupons() {
+                    let list = this._sportCoupons;
+                    if (!this.hasArchiveFilters && this.sortBy === 'newest') return list;
+                    if (this.archiveDate !== 'ALL') list = list.filter(c => c.date === this.archiveDate);
+                    if (this.currentStatus !== 'ALL') list = list.filter(c => c.status === this.currentStatus);
+                    if (this.currentMarket !== 'ALL') list = list.filter(c => (c.market_group || 'other') === this.currentMarket);
+                    if (this.currentBookmaker !== 'ALL') list = list.filter(c => (c.bookmaker || 'Superbet') === this.currentBookmaker);
+                    if (this.currentSource !== 'ALL') list = list.filter(c => (c.source_key || 'main') === this.currentSource);
+                    if (this.currentOddsBucket !== 'ALL') { const ob = ODDS_BUCKETS.find(x => x.key === this.currentOddsBucket); if (ob) list = list.filter(c => { const o = Number(c.total_odds || 0); return o >= ob.min && o < ob.max; }); }
+                    if (this.searchQuery && this.searchQuery.trim()) {
+                        const q = this.normText(this.searchQuery).trim();
+                        list = list.filter(cp => String(cp.id).includes(q) || this.normText(cp.bookmaker).includes(q) || (cp.date || '').includes(q) || (cp.bets || []).some(b => this.normText(b.match).includes(q) || this.normText(b.selection).includes(q) || this.normText(b.market).includes(q)));
+                    }
+                    const s = list === this._sportCoupons ? [...list] : list;
+                    if (this.sortBy === 'newest') s.sort((a, b) => (b.date > a.date ? 1 : (b.date < a.date ? -1 : b.id - a.id)));
+                    else if (this.sortBy === 'oldest') s.sort((a, b) => (a.date > b.date ? 1 : (a.date < b.date ? -1 : a.id - b.id)));
+                    else if (this.sortBy === 'profit_desc') s.sort((a, b) => this.cpProfit(b) - this.cpProfit(a));
+                    else if (this.sortBy === 'odds_desc') s.sort((a, b) => (b.total_odds || 0) - (a.total_odds || 0));
+                    return s;
+                },
+                get visibleCoupons() { return this.section === 'archive' ? this.filteredCoupons.slice(0, this.pageLimit) : []; },
+                get filteredSummary() { if (!this.hasArchiveFilters) return { profit: this._scopedStats.total_profit || 0, yieldVal: this._scopedStats.yield_val || 0 }; const m = this.computeMetrics(this.filteredCoupons); return { profit: m.total_profit, yieldVal: m.yield_val }; },
+
+                cpStake(cp, model = this.currentModel) {
+                    const o = Number(cp.total_odds || 1), lv = cp.ladder_level ?? 0;
+                    if (model === 'custom') { const t = this.customTiers[this.customTierIndex(o)]; const st = Number(t ? t.stake : 0); return (isFinite(st) && st > 0) ? st : 0; }
+                    if (model === 'flat') return 1.0;
+                    if (model === 'odds_3') return o < 5.0 ? 1.0 : (o < 15.0 ? 0.25 : 0.15);
+                    if (model === 'odds_4') return o < 6.0 ? 1.0 : (o < 15.0 ? 0.5 : (o < 30.0 ? 0.25 : 0.1));
+                    if (model === 'variant_b_high') return (lv === 3 || o >= 15.0) ? 0.15 : ((lv === 2 || o >= 5.0) ? 0.25 : 1.0);
+                    return lv === 2 ? 0.25 : (lv === 3 ? 0.15 : 1.0);
+                },
+                roundPy3(v) { const scaled = v * 1000, f = Math.floor(scaled); if (Math.abs((scaled - f) - 0.5) < 1e-9) return ((f % 2 === 0) ? f : f + 1) / 1000; return Math.round(scaled) / 1000; },
+                cpProfit(cp, model = this.currentModel, tm = this.taxMode) {
+                    const s = this.cpStake(cp, model);
+                    if (s <= 0) return 0;
+                    if (cp.status === 'LOST') return -s;
+                    if (cp.status === 'WON') {
+                        const o = Number(cp.total_odds || 1);
+                        const mult = (tm === 'zero') ? 1.0 : (typeof cp.tax_mult === 'number' ? cp.tax_mult : 0.88);
+                        return this.roundPy3(o * s * mult - s);
+                    }
+                    return 0;
+                },
+                computeMetrics(list, model = this.currentModel, tm = this.taxMode) {
+                    let won = 0, lost = 0, pending = 0, voidCnt = 0, skipped = 0, stake = 0, profit = 0, sumWinOdds = 0;
+                    for (const c of list) {
+                        const s = this.cpStake(c, model);
+                        if (model === 'custom' && s <= 0) { skipped++; continue; }
+                        if (c.status === 'WON') { won++; stake += s; profit += this.cpProfit(c, model, tm); sumWinOdds += Number(c.total_odds || 0); }
+                        else if (c.status === 'LOST') { lost++; stake += s; profit += this.cpProfit(c, model, tm); }
+                        else if (c.status === 'PENDING') pending++;
+                        else if (c.status === 'VOID') voidCnt++;
+                    }
+                    const settled = won + lost;
+                    return { total: list.length - skipped, won, lost, pending, void: voidCnt, skipped, win_rate: settled ? (won / settled * 100) : 0, total_stake: Math.round(stake * 1000) / 1000, total_profit: Math.round(profit * 1000) / 1000, yield_val: stake ? (profit / stake * 100) : 0, avg_win_odds: won ? (sumWinOdds / won) : 0 };
+                },
+
+                imgUrl(name) {
+                    if (!name || !this.activeTipster) return '';
+                    const base = this.activeTipster.img_prefix || './kupony/';
+                    if (this.activeTipster.img_ext === 'webp') return base + name.replace(/\.[^.]+$/, '') + '.webp';
+                    return base + name;
+                },
+                openModal(name) { this.modalRawName = name; this.modalImage = this.imgUrl(name); this.showImageModal = true; },
+                handleImgError(ev, rawName) {
+                    if (!ev.target.dataset.tried && rawName && /^H[A-Za-z0-9_-]+\.(jpg|jpeg|png)$/i.test(rawName)) {
+                        ev.target.dataset.tried = '1';
+                        ev.target.src = 'https://pbs.twimg.com/media/' + rawName.replace(/\.[^.]+$/, '') + '?format=jpg&name=medium';
+                    }
+                },
+                formatShortDate(d) { return (!d || d.length < 10) ? (d || '') : d.slice(8, 10) + '.' + d.slice(5, 7); },
+                formatMonthName(ym) { return (!ym || ym.length < 7) ? ym : (MONTHS_PL[ym.slice(5, 7)] || ym.slice(5, 7)); },
+                addSpaces(str) { const p = str.split(','); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return p.join(','); },
+                fmtInt(v) { return this.addSpaces(String(Math.round(Number(v || 0)))); },
+                fmtNum(v, dec = 2) { return this.addSpaces(Number(v || 0).toFixed(dec).replace('.', ',')); },
+                fmtSigned(v, dec = 2) { const raw = Number(v || 0), f = Math.pow(10, dec), r = Math.sign(raw) * Math.round(Math.abs(raw) * f + 1e-9) / f; return (r > 0 ? '+' : (r < 0 ? '-' : '')) + this.addSpaces(Math.abs(r).toFixed(dec).replace('.', ',')); },
+                fmtPLN(v) { const n = Math.sign(v) * Math.round(Math.abs(v || 0)); return (n > 0 ? '+' : (n < 0 ? '-' : '')) + this.addSpaces(String(Math.abs(n))) + ' zł'; },
+                fmtPLNNoSign(v) { return this.addSpaces(String(Math.round(Math.abs(v || 0)))) + ' zł'; },
+                fmtRulePln(s) { return this.addSpaces(String(Math.round((parseFloat(String(s || '1').replace(',', '.')) || 1) * this.safeUnitPLN))) + ' zł'; },
+                showToast(msg) { this.toastMsg = msg; setTimeout(() => { if (this.toastMsg === msg) this.toastMsg = ''; }, 2400); },
+                exportCSV(filteredOnly = false) {
+                    const list = filteredOnly ? this.filteredCoupons : this.allCoupons;
+                    const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+                    const rows = [['ID', 'Data', 'Sport', 'Bukmacher', 'Status', 'Kurs', 'Stawka_j', 'Bilans_j', 'Typ'].join(';')];
+                    for (const c of list) {
+                        const sel = (c.bets || []).map(b => `${b.match}: ${b.selection}`).join(' | ');
+                        rows.push([c.id, c.date, c.category, c.bookmaker, c.status, c.total_odds, this.cpStake(c), this.cpProfit(c), esc(sel)].join(';'));
+                    }
+                    const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `audyt_${this.activeTipsterId || 'typer'}.csv`; a.click();
+                    this.showToast('Pobrano CSV (' + list.length + ' kuponów)');
+                },
+
+                scheduleChartRender(animate = true, tries = 0) {
+                    this.$nextTick(() => {
+                        requestAnimationFrame(() => {
+                            if (this.view !== 'detail' || this.detailLoading || this.section !== 'overview') return;
+                            const canvas = document.getElementById('v2Chart');
+                            if (!canvas || canvas.offsetWidth < 40 || canvas.offsetHeight < 40) {
+                                if (tries < 8) setTimeout(() => this.scheduleChartRender(animate, tries + 1), 40);
+                                return;
+                            }
+                            this.renderChart(animate);
+                        });
+                    });
+                },
+                renderChart(animate = true) {
+                    if (this.view !== 'detail') return;
+                    const canvas = document.getElementById('v2Chart');
+                    if (!canvas) return;
+                    const hist = this.activeDailyHistory;
+                    if (!hist.length) return;
+                    if (chartInst) { chartInst.destroy(); chartInst = null; }
+                    const ctx = canvas.getContext('2d');
+                    const gridColor = 'rgba(255,255,255,0.05)', tickColor = '#71717a', animOpt = animate ? undefined : false;
+
+                    if (this.chartTab === 'equity') {
+                        chartInst = new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: hist.map(d => this.formatShortDate(d.date)),
+                                datasets: [{ data: hist.map(d => d.cum_profit), borderWidth: 2.2, pointRadius: 0, pointHoverRadius: 4, tension: 0.14, fill: { target: 'origin', above: 'rgba(16,185,129,0.14)', below: 'rgba(244,63,94,0.12)' }, segment: { borderColor: c => (c.p0.parsed.y >= 0 && c.p1.parsed.y >= 0) ? '#10b981' : '#f43f5e' } }]
+                            },
+                            options: { animation: animOpt, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: tickColor, maxTicksLimit: 9, font: { family: 'JetBrains Mono', size: 10 } } }, y: { grid: { color: c => c.tick.value === 0 ? 'rgba(255,255,255,0.3)' : gridColor }, ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 10 }, callback: v => (v > 0 ? '+' : '') + v + 'j' } } } }
+                        });
+                    } else if (this.chartTab === 'daily') {
+                        chartInst = new Chart(ctx, {
+                            type: 'bar',
+                            data: { labels: hist.map(d => this.formatShortDate(d.date)), datasets: [{ data: hist.map(d => d.profit), backgroundColor: hist.map(d => d.profit >= 0 ? '#10b981' : '#f43f5e'), borderRadius: 2 }] },
+                            options: { animation: animOpt, responsive: true, maintainAspectRatio: false, onClick: (_, els) => { if (els.length) { this.selectCalendarDay(hist[els[0].index].date); this.setSection('calendar'); } }, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: tickColor, maxTicksLimit: 10, font: { family: 'JetBrains Mono', size: 10 } } }, y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 10 }, callback: v => (v > 0 ? '+' : '') + v + 'j' } } } }
+                        });
+                    } else {
+                        const ms = this.scopedMonths;
+                        chartInst = new Chart(ctx, {
+                            type: 'bar',
+                            data: { labels: ms.map(m => this.formatMonthName(m.month)), datasets: [{ data: ms.map(m => m.total_profit), backgroundColor: ms.map(m => m.total_profit >= 0 ? '#10b981' : '#f43f5e'), borderRadius: 6, barThickness: 48 }] },
+                            options: { animation: animOpt, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#d4d4d8', font: { family: 'JetBrains Mono', size: 11 } } }, y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 10 }, callback: v => (v > 0 ? '+' : '') + v + 'j' } } } }
+                        });
+                    }
+                }
+            };
+        }
+    </script>
+</div>
+</body>
+</html>

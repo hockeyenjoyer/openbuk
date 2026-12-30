@@ -1,0 +1,22 @@
+{
+  "id": "demo_alfa",
+  "name": "Demo Alfa",
+  "handle": "@demo_alfa",
+  "initials": "DA",
+  "x_url": "",
+  "specialty": "Piłka nożna · statystyki graczy (odbiory, strzały, kartki) — DANE DEMO",
+  "sources_short": "Dane demonstracyjne (typy główne i opcje ryzykowne)",
+  "sources_desc": "Przykładowy, w 100% fikcyjny zbiór danych demonstracyjnych pokazujący działanie audytu (12% / 6% Betclic SOLO / 0% AKO).",
+  "sources_section_title": "Podział typów (główne vs ryzykowne)",
+  "tax_badge_real": "Podatek: 12% · Betclic SOLO 6% / AKO 0%",
+  "tax_note": "Standardowi bukmacherzy (Superbet, STS, TOTALbet) = 12% (0,88); Betclic SOLO = 6% (0,94 „Niższy podatek”); Betclic AKO = 0% (1,00).",
+  "completeness_note": "100% fikcyjny zestaw testowy do demonstracji Tipster Audit Kit.",
+  "verification_note": "Przykładowe wpisy demonstrujące format dowodów (ESPN Core Opta, Flashscore, rozliczone screeny).",
+  "betclic_solo_tax_mult": 0.94,
+  "betclic_ako_tax_mult": 1.0,
+  "default_model": "variant_b",
+  "source_defs": [
+    { "key": "main", "label": "Typy główne (DEMO)" },
+    { "key": "risky", "label": "Opcje ryzykowne (DEMO)" }
+  ]
+}
